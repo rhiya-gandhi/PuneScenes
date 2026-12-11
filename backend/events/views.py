@@ -1,0 +1,183 @@
+"""Public discovery, host workspace, and admin verification API endpoints."""
+
+from datetime import timedelta
+from django.db.models import Q
+from django.utils import timezone
+from rest_framework import pagination, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from .models import Event, EventLike, EventReminder, PushDevice, SupportRequest
+from .permissions import IsAdminRole, IsHost
+from .serializers import EventSerializer, PublicEventSerializer, ReviewSerializer, SupportRequestSerializer
+from .push import notify_role, notify_user
+
+
+class DashboardPagination(pagination.PageNumberPagination):
+    page_size = 20
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+
+class PublicEventViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = PublicEventSerializer
+    permission_classes = (AllowAny,)
+    queryset = Event.objects.none()
+    pagination_class = DashboardPagination
+
+    def get_queryset(self):
+        # Public pages only receive approved events that have not started.
+        qs = Event.objects.filter(status=Event.Status.APPROVED, starts_at__gt=timezone.now())
+        params = self.request.query_params
+        if params.get('category'): qs = qs.filter(category__iexact=params['category'])
+        if params.get('area'): qs = qs.filter(area__icontains=params['area'])
+        if params.get('q'): qs = qs.filter(Q(title__icontains=params['q']) | Q(description__icontains=params['q']) | Q(venue__icontains=params['q']) | Q(area__icontains=params['q']))
+        if params.get('free') == 'true': qs = qs.filter(price=0)
+        elif params.get('free') == 'false': qs = qs.filter(price__gt=0)
+        if params.get('date'):
+            try:
+                day = timezone.datetime.fromisoformat(params['date']).date()
+                qs = qs.filter(starts_at__date=day)
+            except ValueError as exc:
+                raise ValidationError({'date': 'Use YYYY-MM-DD.'}) from exc
+        ordering = params.get('ordering', 'starts_at')
+        if ordering not in ('starts_at', '-starts_at', 'price', '-price'):
+            raise ValidationError({'ordering': 'Allowed values: starts_at, -starts_at, price, -price.'})
+        return qs.order_by(ordering)
+
+
+class HostEventViewSet(viewsets.ModelViewSet):
+    serializer_class = EventSerializer
+    permission_classes = (IsAuthenticated, IsHost)
+    parser_classes = (JSONParser, MultiPartParser, FormParser)
+    pagination_class = DashboardPagination
+
+    def get_queryset(self):
+        qs = Event.objects.filter(host=self.request.user)
+        tab = self.request.query_params.get('status')
+        if tab in (Event.Status.PENDING, Event.Status.APPROVED, Event.Status.REJECTED): qs = qs.filter(status=tab)
+        if self.request.query_params.get('history') == 'true': qs = qs.filter(starts_at__lte=timezone.now())
+        return qs
+
+    def perform_create(self, serializer):
+        event = serializer.save(host=self.request.user, status=Event.Status.PENDING)
+        # Notify every registered admin browser as soon as a host submits an event.
+        notify_role('admin', 'Event awaiting review', f'{event.title} was submitted for verification.', '/dashboard/admin')
+
+    def perform_update(self, serializer):
+        # The cutoff is enforced here as well as presented by the frontend; API clients cannot bypass it.
+        target_start = serializer.validated_data.get('starts_at', serializer.instance.starts_at)
+        if serializer.instance.starts_at - timezone.now() <= timedelta(hours=8) or target_start - timezone.now() <= timedelta(hours=8):
+            raise PermissionDenied('Events can only be edited more than 8 hours before they start.')
+        event = serializer.save()
+        notify_role('admin', 'Event resubmitted for review', f'{event.title} was updated and needs verification.', '/dashboard/admin')
+
+
+class SupportRequestViewSet(viewsets.ModelViewSet):
+    serializer_class = SupportRequestSerializer
+    permission_classes = (IsAuthenticated, IsHost)
+    http_method_names = ('get', 'post', 'head', 'options')
+    pagination_class = DashboardPagination
+
+    def get_queryset(self):
+        return SupportRequest.objects.filter(host=self.request.user).select_related('event')
+
+    def perform_create(self, serializer):
+        serializer.save(host=self.request.user)
+
+
+class AdminReviewViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = EventSerializer
+    permission_classes = (IsAuthenticated, IsAdminRole)
+    queryset = Event.objects.all().select_related('host', 'host__host_profile')
+    pagination_class = DashboardPagination
+
+    def get_queryset(self):
+        selected = self.request.query_params.get('status', Event.Status.PENDING)
+        if selected not in (Event.Status.PENDING, Event.Status.APPROVED, Event.Status.REJECTED):
+            raise ValidationError({'status': 'Choose pending, approved, or rejected.'})
+        return super().get_queryset().filter(status=selected)
+
+    @action(detail=True, methods=['post'])
+    def review(self, request, pk=None):
+        event = self.get_object()
+        if event.status != Event.Status.PENDING:
+            raise ValidationError({'status': 'Only pending events can be reviewed.'})
+        serializer = ReviewSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        event.status = serializer.validated_data['status']
+        event.admin_remark = serializer.validated_data.get('admin_remark', '').strip()
+        event.reviewed_at = timezone.now()
+        event.save(update_fields=['status', 'admin_remark', 'reviewed_at', 'updated_at'])
+        # Keep push bodies comfortably within FCM's per-message payload limit.
+        remark_text = f' Admin remark: {event.admin_remark[:300]}' if event.admin_remark else ''
+        notify_user(event.host, f'Event {event.get_status_display().lower()}', f'{event.title} is now {event.get_status_display().lower()}.{remark_text}', '/dashboard/host')
+        return Response(EventSerializer(event).data)
+
+
+class PushDeviceView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        token = request.data.get('token', '')
+        if not isinstance(token, str) or not token.strip() or len(token) > 4096:
+            raise ValidationError({'token': 'A valid Firebase Cloud Messaging token is required.'})
+        # A browser installation follows the currently signed-in account on that browser.
+        PushDevice.objects.update_or_create(token=token.strip(), defaults={'user': request.user})
+        return Response({'registered': True}, status=201)
+
+    def delete(self, request):
+        token = request.data.get('token', '')
+        PushDevice.objects.filter(user=request.user, token=token).delete()
+        return Response(status=204)
+
+
+class ViewerEventInteractionView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def _event(self, request, pk):
+        if request.user.role != 'viewer':
+            raise PermissionDenied('Only Viewer accounts can save events or set reminders.')
+        try:
+            return Event.objects.get(pk=pk, status=Event.Status.APPROVED, starts_at__gt=timezone.now())
+        except Event.DoesNotExist as exc:
+            raise ValidationError({'event': 'This event is not available for reminders.'}) from exc
+
+    def get(self, request, pk):
+        event = self._event(request, pk)
+        reminder = EventReminder.objects.filter(user=request.user, event=event, sent_at__isnull=True).first()
+        return Response({'liked': EventLike.objects.filter(user=request.user, event=event).exists(), 'remind_at': reminder.remind_at if reminder else None})
+
+    def post(self, request, pk):
+        event = self._event(request, pk)
+        liked = request.data.get('liked')
+        if liked is not None:
+            if not isinstance(liked, bool):
+                raise ValidationError({'liked': 'Use true or false.'})
+            if liked:
+                EventLike.objects.get_or_create(user=request.user, event=event)
+            else:
+                EventLike.objects.filter(user=request.user, event=event).delete()
+        remind_at = request.data.get('remind_at')
+        if remind_at:
+            from rest_framework import serializers
+            parsed = serializers.DateTimeField().run_validation(remind_at)
+            if parsed <= timezone.now() or parsed >= event.starts_at:
+                raise ValidationError({'remind_at': 'Reminder must be in the future and before the event starts.'})
+            # Saving a reminder also saves the event to the Viewer’s liked list.
+            EventLike.objects.get_or_create(user=request.user, event=event)
+            EventReminder.objects.update_or_create(user=request.user, event=event, defaults={'remind_at': parsed, 'sent_at': None})
+        elif 'remind_at' in request.data:
+            EventReminder.objects.filter(user=request.user, event=event).delete()
+        reminder = EventReminder.objects.filter(user=request.user, event=event, sent_at__isnull=True).first()
+        return Response({'liked': EventLike.objects.filter(user=request.user, event=event).exists(), 'remind_at': reminder.remind_at if reminder else None}, status=200)
+
+
+class AdminSupportViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = SupportRequestSerializer
+    permission_classes = (IsAuthenticated, IsAdminRole)
+    queryset = SupportRequest.objects.all().select_related('host', 'event')
+    pagination_class = DashboardPagination

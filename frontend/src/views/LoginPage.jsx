@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 import PasswordField from '../components/PasswordField'
 import { useToast } from '../components/ToastProvider'
@@ -11,6 +11,7 @@ export default function LoginPage() {
   const { login } = useAuth()
   const notify = useToast()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
@@ -35,7 +36,8 @@ export default function LoginPage() {
     try {
       const user = await login({ email: email.trim(), password })
       notify(`Logged in successfully. Welcome, ${user.first_name || user.email}!`, 'success')
-      navigate(`/dashboard/${user.role}`, { replace: true })
+      const requested = searchParams.get('next')
+      navigate(requested?.startsWith('/') ? requested : (user.role === 'viewer' ? '/' : `/dashboard/${user.role}`), { replace: true })
     } catch (requestError) {
       const message = getApiError(requestError)
       setError(message)

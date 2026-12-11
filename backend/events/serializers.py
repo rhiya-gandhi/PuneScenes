@@ -1,0 +1,67 @@
+"""Input validation and API representations for event workflows."""
+
+from datetime import timedelta
+from django.utils import timezone
+from rest_framework import serializers
+from .models import Event, SupportRequest
+
+
+class EventSerializer(serializers.ModelSerializer):
+    host_name = serializers.SerializerMethodField()
+    can_edit = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Event
+        fields = ('id', 'title', 'description', 'category', 'starts_at', 'ends_at', 'venue', 'area', 'address', 'price', 'poster', 'registration_url', 'status', 'admin_remark', 'submitted_at', 'updated_at', 'reviewed_at', 'host_name', 'can_edit')
+        read_only_fields = ('id', 'status', 'admin_remark', 'submitted_at', 'updated_at', 'reviewed_at', 'host_name', 'can_edit')
+
+    def get_host_name(self, obj):
+        return obj.host.host_profile.organization_name if hasattr(obj.host, 'host_profile') else 'Pune Scenes Host'
+
+    def get_can_edit(self, obj):
+        # Match the server-side cutoff so the UI can explain why editing is disabled.
+        return obj.starts_at - timezone.now() > timedelta(hours=8)
+
+    def validate(self, attrs):
+        starts_at = attrs.get('starts_at', getattr(self.instance, 'starts_at', None))
+        ends_at = attrs.get('ends_at', getattr(self.instance, 'ends_at', None))
+        if starts_at and starts_at <= timezone.now():
+            raise serializers.ValidationError({'starts_at': 'Event start must be in the future.'})
+        if starts_at and ends_at and ends_at <= starts_at:
+            raise serializers.ValidationError({'ends_at': 'End time must be after start time.'})
+        poster = attrs.get('poster')
+        if poster and poster.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError({'poster': 'Poster must be 5 MB or smaller.'})
+        return attrs
+
+    def update(self, instance, validated_data):
+        # Any edit requires fresh admin review, removing a previously approved event from public listings.
+        instance = super().update(instance, validated_data)
+        instance.status = Event.Status.PENDING
+        instance.admin_remark = ''
+        instance.reviewed_at = None
+        instance.save(update_fields=['status', 'admin_remark', 'reviewed_at', 'updated_at'])
+        return instance
+
+
+class PublicEventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Event
+        fields = ('id', 'title', 'description', 'category', 'starts_at', 'ends_at', 'venue', 'area', 'address', 'price', 'poster', 'registration_url')
+
+
+class ReviewSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=[Event.Status.APPROVED, Event.Status.REJECTED])
+    admin_remark = serializers.CharField(required=False, allow_blank=True, max_length=5000)
+
+
+class SupportRequestSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SupportRequest
+        fields = ('id', 'event', 'subject', 'message', 'status', 'created_at')
+        read_only_fields = ('id', 'status', 'created_at')
+
+    def validate_event(self, value):
+        if value and value.host_id != self.context['request'].user.id:
+            raise serializers.ValidationError('Choose one of your own events.')
+        return value

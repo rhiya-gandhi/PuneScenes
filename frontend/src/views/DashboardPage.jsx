@@ -5,6 +5,7 @@ import { useToast } from '../components/ToastProvider'
 import AdminDashboard from './dashboards/AdminDashboard'
 import HostDashboard from './dashboards/HostDashboard'
 import ViewerDashboard from './dashboards/ViewerDashboard'
+import NotificationControl from '../components/NotificationControl'
 
 const roleDashboards = {
   viewer: ViewerDashboard,
@@ -39,6 +40,7 @@ export default function DashboardPage() {
         <Brand />
         <div className="topbar-right">
           <span className="topbar-email">{user.email}</span>
+          <NotificationControl />
           <button className="quiet-button" type="button" onClick={handleLogout}>Log out</button>
         </div>
       </header>
