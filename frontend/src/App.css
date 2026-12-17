@@ -88,6 +88,11 @@
 .profile-menu-panel a,.profile-menu-panel button { padding: 10px; border: 0; border-radius: 7px; color: #343434; background: white; text-align: left; text-decoration: none; font: inherit; font-size: 12px; cursor: pointer; }
 .profile-menu-panel a:hover,.profile-menu-panel button:hover { color: #c44c07; background: #fff3e9; }
 .host-quick-link { padding: 10px 13px; border: 1px solid #f97316; border-radius: 9px; color: white; background: #f97316; text-decoration: none; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.notification-control { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 50%; color: #777; background: transparent; cursor: pointer; }
+.notification-control:hover:not(:disabled) { border-color: #f1e7df; color: #c44c07; background: #fff8f2; }
+.notification-control:disabled { opacity: .55; cursor: wait; }
+.notification-control svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.notification-enabled-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border: 1px solid white; border-radius: 50%; background: #16a34a; }
 .host-quick-link:hover { border-color: #ea580c; background: #ea580c; }
 @media (min-width: 901px) { .dashboard-content-host { width: calc(100% - 24px); max-width: none; padding-top: 28px; } .dashboard-card-host { padding: clamp(20px, 2vw, 30px); } }
 @media (max-width: 760px) { .nav-auth { margin-left: 0; } }
