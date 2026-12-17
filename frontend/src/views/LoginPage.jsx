@@ -68,7 +68,7 @@ export default function LoginPage() {
       )
 
     } catch (requestError) {
-      const message = ggit etApiError(requestError)
+      const message = getApiError(requestError)
       setError(message)
       notify(message, 'error')
 
