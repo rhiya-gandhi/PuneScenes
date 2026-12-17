@@ -58,7 +58,7 @@ class HostEventViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = Event.objects.filter(host=self.request.user)
         tab = self.request.query_params.get('status')
-        if tab in (Event.Status.PENDING, Event.Status.APPROVED, Event.Status.REJECTED): qs = qs.filter(status=tab)
+        if tab in (Event.Status.PENDING, Event.Status.APPROVED, Event.Status.REJECTED, Event.Status.CHANGES_REQUESTED): qs = qs.filter(status=tab)
         if self.request.query_params.get('history') == 'true': qs = qs.filter(starts_at__lte=timezone.now())
         return qs
 
@@ -97,8 +97,8 @@ class AdminReviewViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         selected = self.request.query_params.get('status', Event.Status.PENDING)
-        if selected not in (Event.Status.PENDING, Event.Status.APPROVED, Event.Status.REJECTED):
-            raise ValidationError({'status': 'Choose pending, approved, or rejected.'})
+        if selected not in (Event.Status.PENDING, Event.Status.APPROVED, Event.Status.REJECTED, Event.Status.CHANGES_REQUESTED):
+            raise ValidationError({'status': 'Choose pending, approved, rejected, or changes_requested.'})
         return super().get_queryset().filter(status=selected)
 
     @action(detail=True, methods=['post'])

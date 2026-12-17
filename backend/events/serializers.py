@@ -51,7 +51,7 @@ class PublicEventSerializer(serializers.ModelSerializer):
 
 
 class ReviewSerializer(serializers.Serializer):
-    status = serializers.ChoiceField(choices=[Event.Status.APPROVED, Event.Status.REJECTED])
+    status = serializers.ChoiceField(choices=[Event.Status.APPROVED, Event.Status.REJECTED, Event.Status.CHANGES_REQUESTED])
     admin_remark = serializers.CharField(required=False, allow_blank=True, max_length=5000)
 
 

@@ -96,7 +96,7 @@ function EventReviewDetail({ event, remarks, setRemarks, onReview, reviewingId, 
               className="admin-detail-changes"
               type="button"
               disabled={busy}
-              onClick={() => submitReview('rejected', 'changes')}
+              onClick={() => submitReview('changes_requested', 'changes')}
             >
               Request changes
             </button>

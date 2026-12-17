@@ -4,7 +4,8 @@
 .host-workspace{grid-template-columns:220px minmax(0,1fr);gap:30px}
 .host-sidebar{min-height:100%;padding:8px 14px 8px 0}
 .host-panel-head{margin-bottom:25px}
-.host-stat-grid{gap:15px}
+.host-stat-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:15px}
 .host-stat{min-height:90px;padding:18px 20px}
 .host-welcome{min-height:112px;padding:24px 26px}
+.status-changes_requested{color:#895300;background:#fff0d5}
 @media(max-width:900px){.host-workspace{grid-template-columns:1fr;gap:15px}.host-sidebar{min-height:0;flex-direction:row;overflow:auto;border-right:0;border-bottom:1px solid #eee;padding:0 0 8px}.host-side-title{display:none}.host-sidebar button,.host-main-link{flex:none;white-space:nowrap}.host-main-link{margin-top:0}}
