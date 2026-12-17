@@ -89,5 +89,5 @@
 .profile-menu-panel a:hover,.profile-menu-panel button:hover { color: #c44c07; background: #fff3e9; }
 .host-quick-link { padding: 10px 13px; border: 1px solid #f97316; border-radius: 9px; color: white; background: #f97316; text-decoration: none; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .host-quick-link:hover { border-color: #ea580c; background: #ea580c; }
-@media (min-width: 901px) { .dashboard-content-host { width: min(calc(100% - 48px), 1280px); padding-top: 34px; } .dashboard-card-host { padding: clamp(22px, 2.5vw, 34px); } }
+@media (min-width: 901px) { .dashboard-content-host { width: calc(100% - 24px); max-width: none; padding-top: 28px; } .dashboard-card-host { padding: clamp(20px, 2vw, 30px); } }
 @media (max-width: 760px) { .nav-auth { margin-left: 0; } }
