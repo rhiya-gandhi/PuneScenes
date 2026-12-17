@@ -22,6 +22,7 @@ function responseItems(data) {
 
 export default function AdminDashboard({ user }) {
   const [page, setPage] = useState('overview')
+  const [selectedEventId, setSelectedEventId] = useState(null)
   const [events, setEvents] = useState([])
   const [requests, setRequests] = useState([])
   const [remarks, setRemarks] = useState({})
@@ -52,19 +53,29 @@ export default function AdminDashboard({ user }) {
     return () => window.clearTimeout(timer)
   }, [load])
 
-  async function review(id, status) {
+  async function review(id, status, decision) {
     setError('')
     setMessage('')
+    if (decision === 'changes' && !remarks[id]?.trim()) {
+      setError('Add review notes before requesting changes.')
+      return false
+    }
     setReviewingId(id)
     try {
       await adminApi.post(`${apiRoot}admin/events/${id}/review/`, {
         status,
         admin_remark: remarks[id] || '',
       })
-      setMessage(`Event ${status}. The host will see the status and remark in their dashboard.`)
+      setMessage(decision === 'changes'
+        ? 'Changes requested. The host can update and resubmit this event using your review notes.'
+        : status === 'approved'
+          ? 'Event approved. It can now appear on public discovery.'
+          : 'Event rejected. The host will see your review note in their dashboard.')
       await load()
+      return true
     } catch (requestError) {
       setError(getApiError(requestError))
+      return false
     } finally {
       setReviewingId(null)
     }
@@ -88,6 +99,7 @@ export default function AdminDashboard({ user }) {
               type="button"
               onClick={() => {
                 setPage(item.id)
+                setSelectedEventId(null)
                 setError('')
                 setMessage('')
               }}
@@ -119,7 +131,14 @@ export default function AdminDashboard({ user }) {
             user={user}
             events={events}
             requests={requests}
-            onNavigate={setPage}
+            onNavigate={(nextPage) => {
+              setPage(nextPage)
+              setSelectedEventId(null)
+            }}
+            onOpenEvent={(eventId) => {
+              setSelectedEventId(eventId)
+              setPage('events')
+            }}
           />
         )}
         {page === 'events' && (
@@ -129,6 +148,9 @@ export default function AdminDashboard({ user }) {
             setRemarks={setRemarks}
             onReview={review}
             reviewingId={reviewingId}
+            selectedEventId={selectedEventId}
+            onSelectEvent={setSelectedEventId}
+            onBack={() => setSelectedEventId(null)}
           />
         )}
         {page === 'support' && <SupportRequestsPage requests={requests} />}

@@ -2,7 +2,7 @@ function formatDate(value) {
   return value ? new Date(value).toLocaleString() : '—'
 }
 
-export default function AdminOverview({ user, events, requests, onNavigate }) {
+export default function AdminOverview({ user, events, requests, onNavigate, onOpenEvent }) {
   const openRequests = requests.filter((request) => request.status !== 'resolved').length
   const firstName = user.first_name || 'Admin'
   const stats = [
@@ -48,21 +48,20 @@ export default function AdminOverview({ user, events, requests, onNavigate }) {
       {events.length ? (
         <div className="admin-event-list">
           {events.slice(0, 4).map((event) => (
-            <article className="admin-event-row" key={event.id}>
+            <button
+              className="admin-event-row"
+              key={event.id}
+              type="button"
+              onClick={() => onOpenEvent(event.id)}
+            >
               <span className="admin-event-icon" aria-hidden="true">EVENT</span>
               <div className="admin-event-info">
                 <h4>{event.title}</h4>
                 <p>{formatDate(event.starts_at)} · {event.venue}, {event.area}</p>
               </div>
               <span className="admin-status status-pending">Pending</span>
-              <button
-                className="admin-row-action"
-                type="button"
-                onClick={() => onNavigate('events')}
-              >
-                Review →
-              </button>
-            </article>
+              <span className="admin-row-action">Review →</span>
+            </button>
           ))}
         </div>
       ) : (
