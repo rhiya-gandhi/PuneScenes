@@ -1,19 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import axios from 'axios'
-import { authStorage } from '../../models/authStorage'
-import { getApiError } from '../../models/authApi'
+import { authApi, getApiError } from '../../models/authApi'
 import AdminOverview from './admin/AdminOverview'
 import EventReviewPage from './admin/EventReviewPage'
 import SupportRequestsPage from './admin/SupportRequestsPage'
 import '../../styles/adminDashboard.css'
 
 const apiRoot = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/accounts/').replace(/accounts\/$/, '')
-const adminApi = axios.create({ timeout: 15000 })
-adminApi.interceptors.request.use((config) => {
-  const token = authStorage.getAccess()
-  if (token) config.headers.Authorization = `Bearer ${token}`
-  return config
-})
+const adminApi = authApi
 
 function responseItems(data) {
   if (Array.isArray(data)) return data

@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import axios from 'axios'
 import { Link, useSearchParams } from 'react-router-dom'
-import { authStorage } from '../../models/authStorage'
-import { getApiError } from '../../models/authApi'
+import { authApi, getApiError } from '../../models/authApi'
 import { useToast } from '../../components/ToastProvider'
 import '../../styles/hostDashboard.css'
 
@@ -13,9 +11,8 @@ const categories = ['Music & Concerts','Workshops','College Festivals','Comedy S
 const emptyForm = {title:'',description:'',category:'',starts_at:'',ends_at:'',venue:'',area:'',address:'',price:'0',registration_url:'',poster:null}
 const dateTimeLocal = (value) => value ? new Date(value).toLocaleString() : '—'
 
-// Attach the current JWT to host API calls; server permissions remain authoritative.
-const hostApi = axios.create({timeout:15000})
-hostApi.interceptors.request.use((config)=>{const token=authStorage.getAccess(); if(token) config.headers.Authorization=`Bearer ${token}`; return config})
+// Reuse shared auth handling so expired access tokens refresh before host requests retry.
+const hostApi = authApi
 
 export default function HostDashboard({ user }) {
   const notify=useToast()
