@@ -1,4 +1,4 @@
-
+// made changes in login page / error handling 
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
@@ -68,7 +68,7 @@ export default function LoginPage() {
       )
 
     } catch (requestError) {
-      const message = getApiError(requestError)
+      const message = ggit etApiError(requestError)
       setError(message)
       notify(message, 'error')
 
