@@ -1,0 +1,259 @@
+# Pune Scenes
+
+Pune Scenes is a full-stack event discovery platform for Pune.
+
+It helps people explore local events, allows event hosts to submit and manage events, and gives administrators a simple verification workflow. The project uses React for the website, Django REST Framework for the API, SQLite for local development, and Firebase Cloud Messaging for optional browser notifications.
+
+## What users can do
+
+### Viewers
+
+- Explore approved upcoming events.
+- Search and filter events by category, area, date, and price.
+- Open event details and visit registration links.
+- Save events and set reminders.
+- Receive browser notifications when Firebase is configured.
+- Create accounts and manage sessions securely.
+
+### Hosts
+
+- Submit events with posters and complete event information.
+- Track events in pending, approved, rejected, and history sections.
+- Edit events more than 8 hours before they start.
+- Submit event changes for fresh Admin approval.
+- Send support requests to Admin.
+
+### Administrators
+
+- Review pending event submissions.
+- Approve or reject events with a review remark.
+- Send approval or rejection notifications to hosts.
+- View host support requests.
+- Manage accounts and database records in Django Admin.
+
+## Technology
+
+| Area | Technology |
+| --- | --- |
+| Frontend | React 19, Vite, React Router |
+| Backend | Python, Django 6, Django REST Framework |
+| Authentication | JWT with access and refresh tokens |
+| Database | SQLite for local development |
+| Notifications | Firebase Cloud Messaging (optional) |
+| Styling | Custom CSS |
+
+## Project structure
+
+```text
+Punescenes/
+├── backend/
+│   ├── accounts/             # User accounts, roles, profiles, and authentication
+│   ├── events/               # Events, support requests, likes, reminders, and push notifications
+│   ├── config/               # Django project settings and URLs
+│   ├── media/                # Uploaded event posters
+│   ├── db.sqlite3            # Local database
+│   ├── manage.py
+│   ├── requirements.txt
+│   └── .env.example
+└── frontend/
+    ├── public/               # Static assets and Firebase service worker
+    ├── src/
+    │   ├── components/       # Shared UI components
+    │   ├── controllers/      # Authentication provider
+    │   ├── data/             # Preview event data
+    │   ├── models/           # API and Firebase helpers
+    │   ├── styles/           # Dashboard styles
+    │   └── views/            # Pages and role dashboards
+    ├── package.json
+    └── .env.example
+```
+
+## Requirements
+
+Install the following before running the project:
+
+- [Python 3.12 or newer](https://www.python.org/downloads/)
+- [Node.js 20 or newer](https://nodejs.org/)
+- npm, which is included with Node.js
+- A Firebase project for browser and server push notifications, if notifications are required
+
+## Local setup
+
+Open PowerShell or Command Prompt in the project root.
+
+### 1. Set up the backend
+
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+Create `backend/.env` from `backend/.env.example`:
+
+```env
+FIREBASE_PROJECT_ID=
+FIREBASE_ADMIN_CREDENTIALS=
+PUBLIC_APP_URL=http://localhost:5173
+```
+
+Firebase values are optional. The rest of the application works without them.
+
+Apply database migrations:
+
+```powershell
+python manage.py migrate
+```
+
+Create an administrator account:
+
+```powershell
+python manage.py createsuperuser
+```
+
+Start the Django server:
+
+```powershell
+python manage.py runserver
+```
+
+The backend runs at `http://127.0.0.1:8000`.
+
+### 2. Set up the frontend
+
+Open a second terminal in the project root:
+
+```powershell
+cd frontend
+npm install
+```
+
+Create `frontend/.env` from `frontend/.env.example`.
+
+For local development, the API defaults to `http://127.0.0.1:8000/api/`, so `VITE_API_BASE_URL` can remain commented out.
+
+If Firebase is used, add the web configuration values and VAPID key:
+
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000/api/
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
+VITE_FIREBASE_VAPID_KEY=
+```
+
+Start the frontend:
+
+```powershell
+npm run dev
+```
+
+The website runs at `http://localhost:5173`.
+
+## Running the complete project
+
+Keep both terminals open:
+
+1. Terminal 1: Django backend
+2. Terminal 2: React frontend
+
+Then open `http://localhost:5173`.
+
+Use Django Admin at `http://127.0.0.1:8000/admin/` to manage users and database records.
+
+## Account roles
+
+| Role | Purpose |
+| --- | --- |
+| Viewer | Discover events, save events, and set reminders |
+| Host | Submit events and support requests |
+| Admin | Verify events and manage support requests |
+
+New accounts can register as Viewer or Host. Admin accounts are created through Django or `python manage.py createsuperuser`.
+
+## Event review flow
+
+1. A Host submits an event.
+2. The event enters the Pending state.
+3. An Admin approves or rejects it.
+4. The Host sees the decision and any Admin remark.
+5. Approved events appear in public discovery.
+6. Editing an approved event removes it from public discovery and sends it for review again.
+
+Event editing is stopped by the server when less than 8 hours remain before the event starts.
+
+## Firebase setup
+
+Firebase is optional, but required for browser push notifications.
+
+### Frontend
+
+1. Create a Firebase web app.
+2. Copy the web app configuration into `frontend/.env`.
+3. Enable Firebase Cloud Messaging.
+4. Generate a Web Push certificate (VAPID key).
+5. Add the VAPID key to `frontend/.env`.
+
+### Backend
+
+1. Create or download a Firebase Admin service account key.
+2. Store the key outside the repository.
+3. Set `FIREBASE_PROJECT_ID` in `backend/.env`.
+4. Set `FIREBASE_ADMIN_CREDENTIALS` to the full path of the service account JSON file.
+
+To deliver due Viewer reminders, run this command on a schedule such as every minute:
+
+```powershell
+cd backend
+.\venv\Scripts\activate
+python manage.py send_due_reminders
+```
+
+## API overview
+
+| Area | Endpoint base |
+| --- | --- |
+| Registration, login, logout, refresh, and current user | `http://127.0.0.1:8000/api/accounts/` |
+| Public events | `http://127.0.0.1:8000/api/events/` |
+| Host event management | `http://127.0.0.1:8000/api/host/events/` |
+| Host support requests | `http://127.0.0.1:8000/api/host/support/` |
+| Admin event review | `http://127.0.0.1:8000/api/admin/events/` |
+| Admin support view | `http://127.0.0.1:8000/api/admin/support/` |
+| Push devices | `http://127.0.0.1:8000/api/push-devices/` |
+
+## Useful commands
+
+### Backend
+
+```powershell
+cd backend
+.\venv\Scripts\activate
+python manage.py makemigrations
+python manage.py migrate
+python manage.py runserver
+python manage.py test
+```
+
+### Frontend
+
+```powershell
+cd frontend
+npm run dev
+npm run lint
+npm run build
+npm run preview
+```
+
+## Current development notes
+
+- The backend uses SQLite by default.
+- Email is currently delivered to the console through Django's local email backend.
+- Host support requests are stored and can be viewed by Admin. Email delivery is not configured.
+- The home page may show sample events if the live API has no approved events or cannot be reached during development.
+- Access tokens, refresh tokens, and Firebase settings should be kept private.
+- Use production-ready secret management, HTTPS, a managed database, and environment-specific Django settings before deployment.
