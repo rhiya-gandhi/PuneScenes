@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import axios from 'axios'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { authStorage } from '../../models/authStorage'
 import { getApiError } from '../../models/authApi'
 import { useToast } from '../../components/ToastProvider'
@@ -19,7 +19,8 @@ hostApi.interceptors.request.use((config)=>{const token=authStorage.getAccess();
 
 export default function HostDashboard({ user }) {
   const notify=useToast()
-  const [panel,setPanel]=useState('overview'), [events,setEvents]=useState([]), [requests,setRequests]=useState([])
+  const [searchParams]=useSearchParams()
+  const [panel,setPanel]=useState(()=>searchParams.get('panel')==='add'?'add':'overview'), [events,setEvents]=useState([]), [requests,setRequests]=useState([])
   const [form,setForm]=useState(emptyForm), [editing,setEditing]=useState(null), [busy,setBusy]=useState(false), [error,setError]=useState(''), [notice,setNotice]=useState('')
   const [filter,setFilter]=useState('all')
   const previousStatuses=useRef(null)

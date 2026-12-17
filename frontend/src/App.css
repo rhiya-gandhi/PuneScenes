@@ -76,3 +76,18 @@
 .toast-dismiss { border: 0; color: var(--muted); background: transparent; font-size: 20px; line-height: 1; cursor: pointer; }
 @media (max-width: 820px) { .auth-page { grid-template-columns: 1fr; } .auth-story { min-height: 255px; padding: 23px 25px; } .story-copy { margin: 35px 0 26px; } .story-copy h1 { max-width: 540px; font-size: 35px; letter-spacing: -1.6px; } .story-copy p { font-size: 14px; } .story-notes { display: none; } .auth-main { padding: 26px 18px 40px; } .auth-card { padding: 30px 25px; } }
 @media (max-width: 500px) { .form-row, .detail-grid { grid-template-columns: 1fr; } .topbar { height: 64px; padding: 0 16px; } .topbar-email { display: none; } .dashboard-content { width: calc(100% - 30px); padding-top: 38px; } .dashboard-heading { align-items: flex-start; flex-direction: column; } }
+
+/* Account menu in the public site header */
+.nav-auth { margin-left: auto; }
+.profile-menu { position: relative; }
+.profile-trigger { display: inline-flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid #f2dfd0; border-radius: 9px; color: #a8430a; background: #fffaf6; cursor: pointer; list-style: none; }
+.profile-trigger::-webkit-details-marker { display: none; }
+.profile-menu[open] .profile-trigger { border-color: #f7b17d; }
+.profile-menu-panel { position: absolute; z-index: 40; top: calc(100% + 9px); right: 0; display: grid; min-width: 190px; padding: 7px; border: 1px solid #eee5de; border-radius: 12px; background: white; box-shadow: 0 14px 35px #3028201a; }
+.profile-menu-email { overflow: hidden; padding: 9px 10px; color: #858585; font-size: 11px; text-overflow: ellipsis; }
+.profile-menu-panel a,.profile-menu-panel button { padding: 10px; border: 0; border-radius: 7px; color: #343434; background: white; text-align: left; text-decoration: none; font: inherit; font-size: 12px; cursor: pointer; }
+.profile-menu-panel a:hover,.profile-menu-panel button:hover { color: #c44c07; background: #fff3e9; }
+.host-quick-link { padding: 10px 13px; border: 1px solid #f97316; border-radius: 9px; color: white; background: #f97316; text-decoration: none; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.host-quick-link:hover { border-color: #ea580c; background: #ea580c; }
+@media (min-width: 901px) { .dashboard-content-host { width: min(calc(100% - 48px), 1280px); padding-top: 34px; } .dashboard-card-host { padding: clamp(22px, 2.5vw, 34px); } }
+@media (max-width: 760px) { .nav-auth { margin-left: 0; } }
