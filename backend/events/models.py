@@ -75,6 +75,22 @@ class PushDevice(models.Model):
         return f'Push device for user {self.user_id}'
 
 
+class Notification(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications')
+    title = models.CharField(max_length=180)
+    body = models.TextField()
+    url = models.CharField(max_length=500, default='/')
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ('-created_at',)
+        indexes = [models.Index(fields=['user', '-created_at'], name='notif_user_created_idx')]
+
+    def __str__(self):
+        return f'{self.title} ({self.user_id})'
+
+
 class EventLike(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='event_likes')
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='likes')
