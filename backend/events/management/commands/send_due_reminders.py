@@ -29,6 +29,7 @@ class Command(BaseCommand):
                 'Your Pune event reminder',
                 f'{reminder.event.title} starts at {timezone.localtime(reminder.event.starts_at).strftime("%b %d, %I:%M %p")}.',
                 f'/events/{reminder.event_id}',
+                persist_inbox=False,
             )
             if sent:
                 reminder.sent_at = now

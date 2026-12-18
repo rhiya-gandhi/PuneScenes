@@ -10,9 +10,9 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .models import Event, EventLike, EventReminder, PushDevice, SupportRequest
+from .models import Event, EventLike, EventReminder, Notification, PushDevice, SupportRequest
 from .permissions import IsAdminRole, IsHost
-from .serializers import EventSerializer, PublicEventSerializer, ReviewSerializer, SupportRequestSerializer
+from .serializers import EventSerializer, NotificationSerializer, PublicEventSerializer, ReviewSerializer, SupportRequestSerializer
 from .push import notify_role, notify_user
 
 
@@ -65,7 +65,12 @@ class HostEventViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         event = serializer.save(host=self.request.user, status=Event.Status.PENDING)
         # Notify every registered admin browser as soon as a host submits an event.
-        notify_role('admin', 'Event awaiting review', f'{event.title} was submitted for verification.', '/dashboard/admin')
+        notify_role(
+            'admin',
+            'New event awaiting review',
+            f'{event.title} is waiting for admin approval.',
+            f'/dashboard/admin?event={event.pk}',
+        )
 
     def perform_update(self, serializer):
         # The cutoff is enforced here as well as presented by the frontend; API clients cannot bypass it.
@@ -73,7 +78,12 @@ class HostEventViewSet(viewsets.ModelViewSet):
         if serializer.instance.starts_at - timezone.now() <= timedelta(hours=8) or target_start - timezone.now() <= timedelta(hours=8):
             raise PermissionDenied('Events can only be edited more than 8 hours before they start.')
         event = serializer.save()
-        notify_role('admin', 'Event resubmitted for review', f'{event.title} was updated and needs verification.', '/dashboard/admin')
+        notify_role(
+            'admin',
+            'Updated event awaiting review',
+            f'Updated event “{event.title}” is waiting for approval.',
+            f'/dashboard/admin?event={event.pk}',
+        )
 
 
 class SupportRequestViewSet(viewsets.ModelViewSet):
@@ -112,9 +122,29 @@ class AdminReviewViewSet(viewsets.ReadOnlyModelViewSet):
         event.admin_remark = serializer.validated_data.get('admin_remark', '').strip()
         event.reviewed_at = timezone.now()
         event.save(update_fields=['status', 'admin_remark', 'reviewed_at', 'updated_at'])
-        # Keep push bodies comfortably within FCM's per-message payload limit.
-        remark_text = f' Admin remark: {event.admin_remark[:300]}' if event.admin_remark else ''
-        notify_user(event.host, f'Event {event.get_status_display().lower()}', f'{event.title} is now {event.get_status_display().lower()}.{remark_text}', '/dashboard/host')
+        decision = serializer.validated_data.get(
+            'decision',
+            'approve' if event.status == Event.Status.APPROVED else 'reject',
+        )
+        remark_text = f' {event.admin_remark[:300]}' if event.admin_remark else ''
+        if decision == 'approve':
+            title = 'Your event has been approved'
+            body = f'“{event.title}” has been approved.'
+            status_path = 'approved'
+        elif decision == 'changes':
+            title = 'Changes have been requested for your event'
+            body = f'Please update “{event.title}”.{remark_text}'
+            status_path = 'changes'
+        else:
+            title = 'Your event has been rejected'
+            body = f'“{event.title}” has been rejected.{remark_text}'
+            status_path = 'rejected'
+        notify_user(
+            event.host,
+            title,
+            body,
+            f'/dashboard/host?event={event.pk}&status={status_path}',
+        )
         return Response(EventSerializer(event).data)
 
 
@@ -133,6 +163,40 @@ class PushDeviceView(APIView):
         token = request.data.get('token', '')
         PushDevice.objects.filter(user=request.user, token=token).delete()
         return Response(status=204)
+
+
+class NotificationListView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        notifications = Notification.objects.filter(user=request.user)
+        unread_count = notifications.filter(read_at__isnull=True).count()
+        latest = notifications[:50]
+        return Response({
+            'results': NotificationSerializer(latest, many=True).data,
+            'unread_count': unread_count,
+        })
+
+
+class NotificationReadView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request, pk):
+        notification = Notification.objects.filter(user=request.user, pk=pk).first()
+        if notification is None:
+            return Response({'detail': 'Notification not found.'}, status=404)
+        if notification.read_at is None:
+            notification.read_at = timezone.now()
+            notification.save(update_fields=['read_at'])
+        return Response(NotificationSerializer(notification).data)
+
+
+class NotificationReadAllView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request):
+        Notification.objects.filter(user=request.user, read_at__isnull=True).update(read_at=timezone.now())
+        return Response({'updated': True})
 
 
 class ViewerEventInteractionView(APIView):
