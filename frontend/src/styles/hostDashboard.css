@@ -13,3 +13,4 @@
 .host-event-form > .host-form-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px}
 @media(max-width:900px){.host-workspace{grid-template-columns:1fr;gap:15px}.host-sidebar{min-height:0;flex-direction:row;overflow:auto;border-right:0;border-bottom:1px solid #eee;padding:0 0 8px}.host-side-title{display:none}.host-sidebar button,.host-main-link{flex:none;white-space:nowrap}.host-main-link{margin-top:0}}
 @media(max-width:700px){.host-event-form{grid-template-columns:1fr}.host-event-form .host-form-intro,.host-event-form > .host-form-row,.host-event-form > label,.host-event-form > .host-form-actions{grid-column:1}}
+.host-event-card-linked{border-color:#f97316;box-shadow:0 0 0 3px #f9731617}
