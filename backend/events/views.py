@@ -242,6 +242,21 @@ class ViewerEventInteractionView(APIView):
         return Response({'liked': EventLike.objects.filter(user=request.user, event=event).exists(), 'remind_at': reminder.remind_at if reminder else None}, status=200)
 
 
+class ViewerSavedEventsView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        if request.user.role != 'viewer':
+            raise PermissionDenied('Only Viewer accounts can view saved events.')
+        events = Event.objects.filter(
+            likes__user=request.user,
+            status=Event.Status.APPROVED,
+            starts_at__gt=timezone.now(),
+        ).order_by('starts_at')
+        serializer = PublicEventSerializer(events, many=True, context={'request': request})
+        return Response(serializer.data)
+
+
 class AdminSupportViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = SupportRequestSerializer
     permission_classes = (IsAuthenticated, IsAdminRole)

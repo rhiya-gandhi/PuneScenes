@@ -1,6 +1,6 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
-from .views import AdminReviewViewSet, AdminSupportViewSet, HostEventViewSet, NotificationListView, NotificationReadAllView, NotificationReadView, PublicEventViewSet, PushDeviceView, SupportRequestViewSet, ViewerEventInteractionView
+from .views import AdminReviewViewSet, AdminSupportViewSet, HostEventViewSet, NotificationListView, NotificationReadAllView, NotificationReadView, PublicEventViewSet, PushDeviceView, SupportRequestViewSet, ViewerEventInteractionView, ViewerSavedEventsView
 
 router = DefaultRouter()
 router.register('events', PublicEventViewSet, basename='public-events')
@@ -15,4 +15,5 @@ urlpatterns = router.urls + [
     path('notifications/read-all/', NotificationReadAllView.as_view(), name='notification-read-all'),
     path('notifications/<int:pk>/read/', NotificationReadView.as_view(), name='notification-read'),
     path('viewer/events/<int:pk>/interaction/', ViewerEventInteractionView.as_view(), name='viewer-event-interaction'),
+    path('viewer/events/saved/', ViewerSavedEventsView.as_view(), name='viewer-saved-events'),
 ]

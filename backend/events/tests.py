@@ -6,7 +6,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import Event, Notification, PushDevice
+from .models import Event, EventLike, Notification, PushDevice
 
 
 User = get_user_model()
@@ -203,6 +203,85 @@ class EventPushWorkflowTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         event.refresh_from_db()
         self.assertEqual(event.status, Event.Status.APPROVED)
+
+
+class ViewerSavedEventsTests(APITestCase):
+    def setUp(self):
+        self.viewer = User.objects.create_user(
+            email='viewer@example.com',
+            password='Pune#Arts2026_River',
+            role=User.Role.VIEWER,
+        )
+        self.other_viewer = User.objects.create_user(
+            email='other-viewer@example.com',
+            password='Pune#Arts2026_River',
+            role=User.Role.VIEWER,
+        )
+        self.host = User.objects.create_user(
+            email='host@example.com',
+            password='Pune#Arts2026_River',
+            role=User.Role.HOST,
+        )
+        self.url = '/api/viewer/events/saved/'
+
+    def create_event(self, title, *, status=Event.Status.APPROVED, starts_at=None):
+        return Event.objects.create(
+            host=self.host,
+            title=title,
+            description='Event details.',
+            category='Music & Concerts',
+            starts_at=starts_at or timezone.now() + timedelta(days=7),
+            venue='Koregaon Park',
+            area='Pune',
+            price='0.00',
+            status=status,
+        )
+
+    def test_saved_events_are_authenticated_and_scoped_to_viewer(self):
+        saved = self.create_event('Saved event')
+        EventLike.objects.create(user=self.viewer, event=saved)
+        other_saved = self.create_event('Another viewer event')
+        EventLike.objects.create(user=self.other_viewer, event=other_saved)
+        pending = self.create_event('Pending event', status=Event.Status.PENDING)
+        EventLike.objects.create(user=self.viewer, event=pending)
+        past = self.create_event(
+            'Past event',
+            starts_at=timezone.now() - timedelta(days=1),
+        )
+        EventLike.objects.create(user=self.viewer, event=past)
+
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        self.client.force_authenticate(user=self.viewer)
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([event['id'] for event in response.data], [saved.id])
+        self.assertEqual(response.data[0]['title'], 'Saved event')
+
+    def test_non_viewer_cannot_list_saved_events(self):
+        self.client.force_authenticate(user=self.host)
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_unliking_removes_event_from_saved_list(self):
+        event = self.create_event('Saved event')
+        EventLike.objects.create(user=self.viewer, event=event)
+        self.client.force_authenticate(user=self.viewer)
+
+        response = self.client.post(
+            f'/api/viewer/events/{event.id}/interaction/',
+            {'liked': False},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data['liked'])
+        self.assertFalse(EventLike.objects.filter(user=self.viewer, event=event).exists())
+        self.assertEqual(self.client.get(self.url).data, [])
 
 
 class NotificationInboxTests(APITestCase):
