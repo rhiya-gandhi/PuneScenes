@@ -3,7 +3,6 @@ import Brand from '../components/Brand'
 import { useAuth } from '../controllers/AuthProvider'
 import { useToast } from '../components/ToastProvider'
 import { unregisterPushNotifications } from '../models/firebaseMessaging'
-import NotificationBell from '../components/NotificationBell'
 import AdminDashboard from './dashboards/AdminDashboard'
 import HostDashboard from './dashboards/HostDashboard'
 import ViewerDashboard from './dashboards/ViewerDashboard'
@@ -49,7 +48,6 @@ export default function DashboardPage() {
         <Brand />
         <div className="topbar-right">
           <span className="topbar-email">{user.email}</span>
-          <NotificationBell />
           <button className="quiet-button" type="button" onClick={handleLogout}>Log out</button>
         </div>
       </header>
