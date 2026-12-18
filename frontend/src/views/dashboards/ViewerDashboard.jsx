@@ -1,4 +1,5 @@
 import ProfileDetail from '../../components/ProfileDetail'
+import '../../styles/viewerDashboard.css'
 
 export default function ViewerDashboard({ user }) {
   return (
