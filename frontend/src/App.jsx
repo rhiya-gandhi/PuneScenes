@@ -1,19 +1,22 @@
 import { useEffect } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './controllers/AuthProvider'
 import LoginPage from './views/LoginPage'
 import RegisterPage from './views/RegisterPage'
 import DashboardPage from './views/DashboardPage'
 import HomePage from './views/HomePage'
 import EventDetailsPage from './views/EventDetailsPage'
-import { watchForegroundPush } from './models/firebaseMessaging'
+import { registerPushNotifications } from './models/firebaseMessaging'
 import { useToast } from './components/ToastProvider'
 import './App.css'
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
+  const location = useLocation()
   if (loading) return <div className="page-loading">Loading Pune Scenes…</div>
-  return user ? children : <Navigate to="/login" replace />
+  if (user) return children
+  const next = `${location.pathname}${location.search}`
+  return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
 }
 
 export default function App() {
@@ -22,8 +25,13 @@ export default function App() {
   useEffect(()=>{
     if(!user)return undefined
     let active=true,unsubscribe=()=>{}
-    watchForegroundPush(payload=>notify(`${payload.notification?.title||'Pune Scenes'}: ${payload.notification?.body||'You have a new update.'}`,'info'))
-      .then(stop=>{if(active)unsubscribe=stop;else stop()}).catch(()=>{})
+    registerPushNotifications(payload=>{
+      const title=payload.notification?.title||payload.data?.title||'Pune Scenes'
+      const body=payload.notification?.body||payload.data?.body||'You have a new update.'
+      window.dispatchEvent(new Event('pune-scenes:notification'))
+      notify(`${title}: ${body}`,'info')
+    }).then(stop=>{if(active)unsubscribe=stop;else stop()})
+      .catch(error=>console.warn('Could not initialize push notifications.',error))
     return()=>{active=false;unsubscribe()}
   },[user,notify])
   return <Routes>

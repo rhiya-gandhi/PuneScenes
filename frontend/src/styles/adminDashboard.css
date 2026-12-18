@@ -1,1 +1,121 @@
-.admin-review-panel{display:grid;gap:14px}.admin-review-head{display:flex;align-items:center;justify-content:space-between;gap:14px}.admin-review-head h2{margin:0 0 5px;font:750 20px Manrope,sans-serif}.admin-review-head p,.admin-empty{margin:0;color:#74777c;font-size:12px}.admin-review-panel>h3{display:flex;align-items:center;gap:8px;margin:12px 0 0;font:750 15px Manrope,sans-serif}.admin-review-panel>h3 span{padding:3px 8px;border-radius:15px;background:#fff0df;color:#a65016;font-size:10px}.admin-review-card{display:grid;gap:12px;padding:16px;border:1px solid #eee8e2;border-radius:10px}.admin-review-card h4{margin:7px 0;font-size:15px}.admin-review-card p{color:#64676c;font-size:12px;line-height:1.6}.admin-review-card small,.admin-support-card small{color:#888;font-size:10px}.admin-review-card label{display:grid;gap:5px;color:#555;font-size:11px;font-weight:650}.admin-review-card textarea{width:100%;padding:9px;border:1px solid #dedbd7;border-radius:7px;resize:vertical;font:12px 'Segoe UI',sans-serif}.admin-review-actions{display:flex;gap:8px}.admin-review-actions button{padding:8px 13px;border:0;border-radius:7px;color:white;background:#15803d;font-size:11px;font-weight:700;cursor:pointer}.admin-review-actions button+button{background:#b42318}.admin-help-title{margin-top:23px!important}.admin-support-card{display:grid;gap:7px;padding:13px;border:1px solid #eee8e2;border-radius:9px}.admin-support-card b{font-size:12px}.admin-support-card>span{color:#a45c1d;font-size:10px;text-transform:capitalize}.admin-support-card p{margin:0;color:#65686d;font-size:11px;line-height:1.5}
+.dashboard-content-admin{width:min(calc(100% - 48px),1400px);padding-top:38px}
+.dashboard-content-admin .dashboard-heading{margin-bottom:22px}
+.dashboard-card-admin{padding:0;overflow:hidden}
+.admin-workspace{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 235px)}
+.admin-sidebar{display:flex;flex-direction:column;padding:23px 15px 18px;color:#fff;background:#202526}
+.admin-side-title{padding:5px 12px 23px;color:#f6a05d;font-size:10px;font-weight:800;letter-spacing:1.5px}
+.admin-sidebar nav{display:grid;gap:5px}
+.admin-sidebar nav button,.admin-main-link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:0;border-radius:7px;color:#c5cbca;background:transparent;text-align:left;text-decoration:none;font-size:12px;font-weight:600;cursor:pointer}
+.admin-sidebar nav button:hover,.admin-sidebar nav button.active{color:#fff;background:#343b3c}
+.admin-sidebar nav button.active{box-shadow:inset 3px 0 #f97316}
+.admin-nav-count{min-width:21px;padding:3px 6px;border-radius:20px;color:#ffd2ad;background:#5a3625;font-size:10px;text-align:center}
+.admin-main-link{margin-top:auto;color:#ffad6e}
+.admin-panel{min-width:0;padding:27px clamp(18px,3vw,38px) 34px;background:#fff}
+.admin-panel-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.admin-panel-head h2{margin:5px 0 0;font:800 25px/1.2 Manrope,'Segoe UI',sans-serif;letter-spacing:-.8px}
+.admin-panel>.form-error,.admin-panel>.form-success{margin-bottom:13px}
+.admin-overview{display:grid;gap:0}
+.admin-welcome{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px;padding:21px;border-radius:11px;background:#fff5eb}
+.admin-welcome h3{margin:0 0 6px;font:750 17px Manrope,'Segoe UI',sans-serif}
+.admin-welcome p{margin:0;color:#777;font-size:12px;line-height:1.6}
+.admin-primary{display:inline-flex;align-items:center;justify-content:center;min-height:39px;padding:9px 14px;border:0;border-radius:7px;color:#fff;background:#f97316;font-size:11px;font-weight:750;white-space:nowrap;cursor:pointer}
+.admin-primary:hover{background:#ea580c}
+.admin-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:7px}
+.admin-stat{display:grid;align-content:start;gap:8px;min-width:0;padding:14px;border:1px solid #f0eae5;border-radius:9px;background:#fff;text-align:left;cursor:pointer}
+.admin-stat:hover{border-color:#f7b17d}
+.admin-stat small{color:#858585;font-size:9px;font-weight:800;letter-spacing:.7px}
+.admin-stat b{font:800 25px Manrope,'Segoe UI',sans-serif}
+.admin-stat span{color:#929292;font-size:10px}
+.admin-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:21px 0 10px}
+.admin-subhead h3{margin:0;font:750 15px Manrope,'Segoe UI',sans-serif}
+.admin-text-button,.admin-row-action{border:0;color:#e96411;background:transparent;font-size:10px;font-weight:750;white-space:nowrap;cursor:pointer}
+.admin-event-list,.admin-support-list{display:grid;gap:8px}
+.admin-event-row{display:flex;align-items:center;gap:11px;width:100%;min-width:0;padding:10px;border:1px solid #eeeae6;border-radius:9px;background:#fff;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.admin-event-row:hover,.admin-review-summary:hover{border-color:#f7b17d;background:#fffdfa}
+.admin-event-icon{display:grid;place-items:center;flex:none;width:47px;height:40px;border-radius:7px;color:#a75c2b;background:#fff0df;font-size:8px;font-weight:800}
+.admin-event-info{flex:1;min-width:0}
+.admin-event-info h4,.admin-support-row h4{overflow:hidden;margin:0 0 5px;color:#292b30;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.admin-event-info p{overflow:hidden;margin:0;color:#777;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.admin-status{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:5px 8px;border-radius:20px;font-size:9px;font-weight:750;text-transform:capitalize}
+.status-pending,.status-open{color:#92520b;background:#fff2d1}
+.status-approved,.status-resolved{color:#167443;background:#e7f7ed}
+.status-rejected{color:#b42318;background:#fff0ef}
+.status-in_progress{color:#2659a7;background:#eaf1ff}
+.admin-support-subhead{margin-top:22px}
+.admin-support-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:12px;border:1px solid #eeeae6;border-radius:9px;background:#fff}
+.admin-support-row>div{min-width:0}
+.admin-support-row p{margin:0 0 7px;color:#666;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.admin-support-row small{color:#888;font-size:9px}
+.admin-empty{margin:0;padding:17px 12px;border:1px dashed #e7ddd4;border-radius:8px;color:#858585;font-size:11px;text-align:center}
+.admin-page-content{display:grid;gap:15px}
+.admin-page-intro{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:4px 0}
+.admin-page-intro h3{margin:0 0 5px;font:750 16px Manrope,'Segoe UI',sans-serif}
+.admin-page-intro p{margin:0;color:#777;font-size:11px;line-height:1.5}
+.admin-total{padding:6px 9px;border-radius:20px;color:#a65016;background:#fff0df;font-size:10px;font-weight:750;white-space:nowrap}
+.admin-review-list{display:grid;gap:12px}
+.admin-review-card{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:16px;border:1px solid #eee8e2;border-radius:10px}
+.admin-review-poster{height:160px;overflow:hidden;border-radius:8px;background:#f2eee9}
+.admin-review-poster img{width:100%;height:100%;object-fit:cover}
+.admin-review-details{min-width:0}
+.admin-event-meta{display:block;margin-bottom:6px;color:#e76d1a;font-size:9px;font-weight:750;letter-spacing:.35px;text-transform:uppercase}
+.admin-review-details h3{margin:0 0 7px;font:750 15px Manrope,'Segoe UI',sans-serif}
+.admin-review-details p{margin:0 0 8px;color:#64676c;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.admin-review-details small{color:#888;font-size:10px}
+.admin-remark{display:grid;gap:6px;color:#555;font-size:10px;font-weight:700}
+.admin-remark textarea{width:100%;min-height:58px;padding:9px;border:1px solid #dedbd7;border-radius:7px;resize:vertical;font:11px 'Segoe UI',sans-serif}
+.admin-remark textarea:focus{outline:none;border-color:#f97316;box-shadow:0 0 0 3px #f9731617}
+.admin-review-actions{display:flex;gap:8px}
+.admin-review-actions button{min-height:34px;padding:8px 13px;border:0;border-radius:7px;color:#fff;font-size:10px;font-weight:750;cursor:pointer}
+.admin-review-actions button:disabled{opacity:.6;cursor:wait}
+.admin-approve{background:#15803d}
+.admin-approve:hover:not(:disabled){background:#166534}
+.admin-reject{background:#b42318}
+.admin-reject:hover:not(:disabled){background:#912018}
+.admin-empty-state{padding:56px 18px;border:1px dashed #e7ddd4;border-radius:10px;text-align:center}
+.admin-empty-state>span{display:grid;place-items:center;width:39px;height:39px;margin:0 auto 13px;border-radius:50%;color:#167443;background:#e7f7ed;font-size:20px;font-weight:800}
+.admin-empty-state h3{margin:0 0 7px;font:750 15px Manrope,'Segoe UI',sans-serif}
+.admin-empty-state p{margin:0;color:#858585;font-size:11px;line-height:1.6}
+.admin-support-list-page{gap:10px}
+.admin-support-list-page .admin-support-row{padding:15px}
+.admin-review-summary{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;align-items:center;gap:12px;width:100%;padding:12px;border:1px solid #eee8e2;border-radius:10px;background:#fff;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.admin-review-summary>img{width:52px;height:52px;border-radius:7px;object-fit:cover;background:#f2eee9}
+.admin-review-summary-copy{display:grid;gap:4px;min-width:0}
+.admin-review-summary-copy .admin-event-meta{overflow:hidden;margin:0;text-overflow:ellipsis;white-space:nowrap}
+.admin-review-summary-copy strong{overflow:hidden;color:#292b30;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.admin-review-summary-copy small{overflow:hidden;color:#888;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.admin-review-detail-page{display:grid;gap:12px}
+.admin-back-button{width:fit-content;padding:4px 0;border:0;color:#e96411;background:transparent;font-size:11px;font-weight:700;cursor:pointer}
+.admin-review-detail-card{padding:clamp(20px,4vw,30px);border:1px solid #eee8e2;border-radius:12px;background:#fff}
+.admin-detail-heading h3{margin:0 0 12px;font:800 clamp(23px,3vw,30px)/1.2 Manrope,'Segoe UI',sans-serif;letter-spacing:-.7px}
+.admin-detail-heading .admin-status{padding:7px 11px;font-size:10px}
+.admin-detail-event-title{margin:17px 0 7px;font:750 clamp(20px,2.4vw,25px)/1.25 Manrope,'Segoe UI',sans-serif}
+.admin-submitted-by{margin:0 0 15px;color:#777;font-size:12px;line-height:1.6}
+.admin-submitted-by strong{color:#454545}
+.admin-event-preview{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(0,1.2fr);max-width:760px;overflow:hidden;border:1px solid #f0dfd1;border-radius:13px;background:#fff3e8}
+.admin-event-poster-image{width:100%;height:100%;min-height:180px;max-height:270px;object-fit:cover;background:#f8eadd}
+.admin-poster-placeholder{display:grid;align-content:center;gap:14px;min-height:180px;padding:22px;color:#8e411e;background:linear-gradient(145deg,#ffe6d2,#fff7ef);font-size:10px;font-weight:800;letter-spacing:.5px}
+.admin-poster-placeholder b{font:750 18px/1.3 Manrope,'Segoe UI',sans-serif;letter-spacing:0}
+.admin-event-preview-copy{display:grid;align-content:center;gap:9px;padding:20px}
+.admin-preview-kicker{color:#b74619;font-size:10px;font-weight:800;letter-spacing:.5px}
+.admin-event-preview-copy h5{margin:0;color:#2d2926;font:700 14px/1.45 Manrope,'Segoe UI',sans-serif}
+.admin-event-preview-copy p{margin:0;color:#777;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.admin-event-preview-copy p span{color:#53504d}
+.admin-event-preview-copy .admin-preview-description{margin-top:2px;color:#3e3935;font-size:12px}
+.admin-event-preview-copy a{width:fit-content;color:#b64b16;font-size:10px;font-weight:700;text-decoration:none}
+.admin-event-preview-copy a:hover{text-decoration:underline}
+.admin-decision-section{max-width:760px;margin-top:16px}
+.admin-decision-section>h5{margin:0 0 13px;font:750 16px Manrope,'Segoe UI',sans-serif}
+.admin-decision-section .admin-remark{gap:7px;font-size:11px}
+.admin-decision-section .admin-remark textarea{min-height:52px;padding:13px;border-radius:9px;background:#faf9f7;font:12px 'Segoe UI',sans-serif}
+.admin-detail-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}
+.admin-detail-actions button{min-height:43px;padding:10px 18px;border:1px solid #e8e2dd;border-radius:9px;background:#fff;color:#292929;font-size:12px;font-weight:700;cursor:pointer}
+.admin-detail-actions button:hover:not(:disabled){border-color:#f4a16d;background:#fffaf6}
+.admin-detail-actions button:disabled{opacity:.6;cursor:wait}
+.admin-detail-actions .admin-detail-approve{border-color:#f97316;background:#f97316;color:#fff}
+.admin-detail-actions .admin-detail-approve:hover:not(:disabled){border-color:#ea580c;background:#ea580c}
+.admin-review-audit-note{margin:14px 0 0;color:#858585;font-size:10px;line-height:1.6}
+@media(min-width:1000px){.admin-review-card{grid-template-columns:minmax(0,1fr) minmax(210px,.48fr) auto;align-items:center}.admin-review-card:has(.admin-review-poster){grid-template-columns:92px minmax(0,1fr) minmax(210px,.48fr) auto}.admin-review-poster{width:92px;height:92px}}
+@media(min-width:901px){.dashboard-content-admin{width:calc(100% - 24px);max-width:none;padding-top:28px}.dashboard-card-admin{padding:clamp(20px,2vw,30px)}}
+@media(max-width:850px){.dashboard-content-admin{width:calc(100% - 32px);padding-top:30px}.admin-workspace{grid-template-columns:175px minmax(0,1fr);min-height:0}.admin-sidebar{padding:19px 10px}.admin-panel{padding:22px 18px 28px}.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.dashboard-content-admin{width:calc(100% - 24px);padding-top:25px}.admin-workspace{grid-template-columns:1fr}.admin-sidebar{gap:10px;padding:13px 14px}.admin-side-title{padding:4px 4px 7px}.admin-sidebar nav{display:flex;gap:6px;overflow-x:auto}.admin-sidebar nav button{flex:none;padding:9px 10px;font-size:10px}.admin-main-link{display:none}.admin-panel{padding:20px 14px 24px}.admin-panel-head h2{font-size:21px}.admin-welcome{align-items:flex-start;flex-direction:column;padding:16px}.admin-event-row{gap:8px;padding:9px}.admin-event-icon{width:39px;height:36px;font-size:7px}.admin-event-info p{font-size:9px}.admin-row-action{font-size:9px}.admin-support-row{gap:9px}.admin-support-row p{font-size:10px}.admin-review-summary{grid-template-columns:42px minmax(0,1fr) auto;gap:9px;padding:9px}.admin-review-summary>img{width:42px;height:42px}.admin-review-summary .admin-row-action{grid-column:2/-1;justify-self:start}.admin-event-preview{grid-template-columns:1fr}.admin-event-poster-image{height:190px;min-height:0}.admin-poster-placeholder{min-height:115px;padding:16px}.admin-event-preview-copy{padding:16px}.admin-detail-actions button{flex:1;padding:9px 12px}.admin-review-audit-note{margin-top:12px}}
+@media(max-width:390px){.admin-status{padding:4px 6px;font-size:8px}.admin-stat{padding:11px}.admin-stat small{font-size:8px}.admin-stat b{font-size:22px}.admin-event-row{flex-wrap:wrap}.admin-event-info{flex-basis:calc(100% - 55px)}.admin-row-action{margin-left:auto}}

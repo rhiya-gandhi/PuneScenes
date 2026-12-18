@@ -3,7 +3,7 @@
 from datetime import timedelta
 from django.utils import timezone
 from rest_framework import serializers
-from .models import Event, SupportRequest
+from .models import Event, Notification, SupportRequest
 
 
 class EventSerializer(serializers.ModelSerializer):
@@ -51,8 +51,20 @@ class PublicEventSerializer(serializers.ModelSerializer):
 
 
 class ReviewSerializer(serializers.Serializer):
-    status = serializers.ChoiceField(choices=[Event.Status.APPROVED, Event.Status.REJECTED])
+    status = serializers.ChoiceField(choices=[Event.Status.APPROVED, Event.Status.REJECTED, Event.Status.CHANGES_REQUESTED])
     admin_remark = serializers.CharField(required=False, allow_blank=True, max_length=5000)
+    decision = serializers.ChoiceField(choices=('approve', 'reject', 'changes'), required=False)
+
+    def validate(self, attrs):
+        decision = attrs.get('decision')
+        status = attrs['status']
+        if decision == 'approve' and status != Event.Status.APPROVED:
+            raise serializers.ValidationError({'status': 'Approve decisions must use the approved status.'})
+        if decision == 'reject' and status != Event.Status.REJECTED:
+            raise serializers.ValidationError({'status': 'Reject decisions must use the rejected status.'})
+        if decision == 'changes' and status != Event.Status.CHANGES_REQUESTED:
+            raise serializers.ValidationError({'status': 'Change requests must use the changes_requested status.'})
+        return attrs
 
 
 class SupportRequestSerializer(serializers.ModelSerializer):
@@ -65,3 +77,10 @@ class SupportRequestSerializer(serializers.ModelSerializer):
         if value and value.host_id != self.context['request'].user.id:
             raise serializers.ValidationError('Choose one of your own events.')
         return value
+
+
+class NotificationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Notification
+        fields = ('id', 'title', 'body', 'url', 'created_at', 'read_at')
+        read_only_fields = fields

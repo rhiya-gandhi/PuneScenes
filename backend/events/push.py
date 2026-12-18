@@ -4,7 +4,7 @@ import logging
 import os
 from functools import lru_cache
 
-from .models import PushDevice
+from .models import Notification, PushDevice
 
 logger = logging.getLogger(__name__)
 
@@ -27,13 +27,29 @@ def _firebase_app():
         return None
 
 
-def send_to_users(users, title, body, url='/'):
-    """Send a notification to all registered browsers for the supplied user queryset."""
+def send_to_users(users, title, body, url='/', persist_inbox=True):
+    """Persist an inbox notification and send it to the users' registered browsers."""
+    recipients = list(users.values_list('id', flat=True)) if hasattr(users, 'values_list') else [
+        user.pk for user in users
+    ]
+    recipients = list(dict.fromkeys(recipients))
+    if not recipients:
+        return 0
+
+    if persist_inbox:
+        try:
+            Notification.objects.bulk_create([
+                Notification(user_id=user_id, title=title, body=body, url=url)
+                for user_id in recipients
+            ])
+        except Exception:
+            logger.exception('Could not save an in-app notification.')
+
     app = _firebase_app()
     if app is None:
         logger.info('Skipped push message because Firebase Admin credentials are not configured.')
         return 0
-    tokens = list(PushDevice.objects.filter(user__in=users).values_list('token', flat=True).distinct())
+    tokens = list(PushDevice.objects.filter(user_id__in=recipients).values_list('token', flat=True).distinct())
     if not tokens:
         return 0
     from firebase_admin import messaging
@@ -44,8 +60,7 @@ def send_to_users(users, title, body, url='/'):
         try:
             result = messaging.send_each_for_multicast(messaging.MulticastMessage(
                 tokens=batch,
-                notification=messaging.Notification(title=title, body=body),
-                data={'url': url},
+                data={'title': title, 'body': body, 'url': url},
                 webpush=messaging.WebpushConfig(fcm_options=messaging.WebpushFCMOptions(link=f"{os.getenv('PUBLIC_APP_URL', 'http://localhost:5173').rstrip('/')}{url}")),
             ), app=app)
             sent += result.success_count
@@ -60,8 +75,16 @@ def send_to_users(users, title, body, url='/'):
 
 def notify_role(role, title, body, url='/'):
     from django.contrib.auth import get_user_model
-    return send_to_users(get_user_model().objects.filter(role=role, is_active=True), title, body, url)
+    try:
+        return send_to_users(get_user_model().objects.filter(role=role, is_active=True), title, body, url)
+    except Exception:
+        logger.exception('Could not send role notification; the main workflow will continue.')
+        return 0
 
 
-def notify_user(user, title, body, url='/'):
-    return send_to_users([user], title, body, url)
+def notify_user(user, title, body, url='/', persist_inbox=True):
+    try:
+        return send_to_users([user], title, body, url, persist_inbox=persist_inbox)
+    except Exception:
+        logger.exception('Could not send user notification; the main workflow will continue.')
+        return 0

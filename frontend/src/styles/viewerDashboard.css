@@ -1,0 +1,7 @@
+@media(min-width:901px){
+  .dashboard-content-viewer{width:calc(100% - 24px);max-width:none;padding-top:28px}
+  .dashboard-card-viewer{min-height:calc(100vh - 255px);padding:clamp(24px,3vw,38px)}
+}
+.dashboard-card-viewer .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
+.dashboard-card-viewer .detail-item{min-width:0;padding:18px;border-color:#f0eae5;border-radius:10px;background:#fffdfa}
+@media(max-width:500px){.dashboard-card-viewer .detail-grid{grid-template-columns:1fr}}

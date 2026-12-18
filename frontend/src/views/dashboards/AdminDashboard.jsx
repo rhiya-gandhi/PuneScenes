@@ -1,23 +1,159 @@
 import { useCallback, useEffect, useState } from 'react'
-import axios from 'axios'
-import { authStorage } from '../../models/authStorage'
-import { getApiError } from '../../models/authApi'
+import { useSearchParams } from 'react-router-dom'
+import { authApi, getApiError } from '../../models/authApi'
+import AdminOverview from './admin/AdminOverview'
+import EventReviewPage from './admin/EventReviewPage'
+import SupportRequestsPage from './admin/SupportRequestsPage'
 import '../../styles/adminDashboard.css'
 
-const apiRoot=(import.meta.env.VITE_API_BASE_URL||'http://127.0.0.1:8000/api/accounts/').replace(/accounts\/$/,'')
-const adminApi=axios.create({timeout:15000})
-adminApi.interceptors.request.use(config=>{const token=authStorage.getAccess();if(token)config.headers.Authorization=`Bearer ${token}`;return config})
-const displayDate=value=>new Date(value).toLocaleString()
+const apiRoot = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/accounts/').replace(/accounts\/$/, '')
+const adminApi = authApi
 
-export default function AdminDashboard() {
-  const [events,setEvents]=useState([]),[requests,setRequests]=useState([]),[remarks,setRemarks]=useState({}),[error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(false)
-  const load=useCallback(async()=>{setLoading(true);setError('');try{const [eventRes,helpRes]=await Promise.all([adminApi.get(`${apiRoot}admin/events/`,{params:{status:'pending',page_size:100}}),adminApi.get(`${apiRoot}admin/support/`,{params:{page_size:100}})]);setEvents(eventRes.data.results||eventRes.data||[]);setRequests(helpRes.data.results||helpRes.data||[])}catch(e){setError(getApiError(e))}finally{setLoading(false)}},[])
-  useEffect(()=>{const timer=window.setTimeout(load,0);return()=>window.clearTimeout(timer)},[load])
-  async function review(id,status){setError('');setMessage('');try{await adminApi.post(`${apiRoot}admin/events/${id}/review/`,{status,admin_remark:remarks[id]||''});setMessage(`Event ${status}. The Host will see the status and remark in their dashboard.`);await load()}catch(e){setError(getApiError(e))}}
-  return <section className="admin-review-panel"><div className="admin-review-head"><div><h2>Event verification</h2><p>Review host submissions before they appear on public discovery.</p></div><button className="quiet-button" onClick={load} disabled={loading}>{loading?'Loading…':'↻ Refresh'}</button></div>
-    {error&&<p className="form-error" role="alert">{error}</p>}{message&&<p className="form-success" role="status">{message}</p>}
-    <h3>Pending events <span>{events.length}</span></h3>{events.length?events.map(event=><article className="admin-review-card" key={event.id}><div><span className="eyebrow">{event.category} · {displayDate(event.starts_at)}</span><h4>{event.title}</h4><p>{event.description}</p><small>{event.venue}, {event.area} · Hosted by {event.host_name}</small></div><label>Review remark<textarea rows="2" value={remarks[event.id]||''} onChange={e=>setRemarks({...remarks,[event.id]:e.target.value})} placeholder="Add guidance or a reason for rejection"/></label><div className="admin-review-actions"><button onClick={()=>review(event.id,'approved')}>Approve</button><button onClick={()=>review(event.id,'rejected')}>Reject</button></div></article>):<p className="admin-empty">No events are waiting for verification.</p>}
-    <h3 className="admin-help-title">Host support requests <span>{requests.length}</span></h3>{requests.length?requests.map(req=><article className="admin-support-card" key={req.id}><b>{req.subject}</b><span>{req.status.replace('_',' ')}</span><p>{req.message}</p><small>{displayDate(req.created_at)}{req.event?` · ${req.event}`:''}</small></article>):<p className="admin-empty">No support requests have been submitted.</p>}
-    <div className="dashboard-note">Accounts and profiles remain manageable in <a className="text-link" href="http://127.0.0.1:8000/admin/" target="_blank" rel="noreferrer">Django Admin ↗</a>.</div>
-  </section>
+function responseItems(data) {
+  if (Array.isArray(data)) return data
+  return Array.isArray(data?.results) ? data.results : []
+}
+
+export default function AdminDashboard({ user }) {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const selectedEventId = searchParams.get('event')
+  const [page, setPage] = useState(() => selectedEventId ? 'events' : 'overview')
+  const [events, setEvents] = useState([])
+  const [requests, setRequests] = useState([])
+  const [remarks, setRemarks] = useState({})
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [reviewingId, setReviewingId] = useState(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const [eventResponse, supportResponse] = await Promise.all([
+        adminApi.get(`${apiRoot}admin/events/`, { params: { status: 'pending', page_size: 100 } }),
+        adminApi.get(`${apiRoot}admin/support/`, { params: { page_size: 100 } }),
+      ])
+      setEvents(responseItems(eventResponse.data))
+      setRequests(responseItems(supportResponse.data))
+    } catch (requestError) {
+      setError(getApiError(requestError))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const timer = window.setTimeout(load, 0)
+    return () => window.clearTimeout(timer)
+  }, [load])
+
+  async function review(id, status, decision) {
+    setError('')
+    setMessage('')
+    if (decision === 'changes' && !remarks[id]?.trim()) {
+      setError('Add review notes before requesting changes.')
+      return false
+    }
+    setReviewingId(id)
+    try {
+      await adminApi.post(`${apiRoot}admin/events/${id}/review/`, {
+        status,
+        admin_remark: remarks[id] || '',
+        decision,
+      })
+      setMessage(decision === 'changes'
+        ? 'Changes requested. The host can update and resubmit this event using your review notes.'
+        : status === 'approved'
+          ? 'Event approved. It can now appear on public discovery.'
+          : 'Event rejected. The host will see your review note in their dashboard.')
+      await load()
+      return true
+    } catch (requestError) {
+      setError(getApiError(requestError))
+      return false
+    } finally {
+      setReviewingId(null)
+    }
+  }
+
+  function navigateToPage(nextPage) {
+    setPage(nextPage)
+    setSearchParams({})
+  }
+
+  const navigation = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'events', label: 'Event review', count: events.length },
+    { id: 'support', label: 'Host support', count: requests.length },
+  ]
+  const currentPage = selectedEventId ? 'events' : page
+
+  return (
+    <div className="admin-workspace">
+      <aside className="admin-sidebar" aria-label="Admin dashboard navigation">
+        <div className="admin-side-title">PUNESCENES ADMIN</div>
+        <nav>
+          {navigation.map((item) => (
+            <button
+              key={item.id}
+              className={currentPage === item.id ? 'active' : ''}
+              type="button"
+              onClick={() => {
+                navigateToPage(item.id)
+                setError('')
+                setMessage('')
+              }}
+            >
+              <span>{item.label}</span>
+              {item.count > 0 && <span className="admin-nav-count">{item.count}</span>}
+            </button>
+          ))}
+        </nav>
+        <a className="admin-main-link" href="/">↗ Main website</a>
+      </aside>
+
+      <section className="admin-panel">
+        <header className="admin-panel-head">
+          <div>
+            <span className="eyebrow">ADMIN WORKSPACE</span>
+            <h2>{navigation.find((item) => item.id === currentPage)?.label}</h2>
+          </div>
+          <button className="quiet-button" type="button" onClick={load} disabled={loading}>
+            {loading ? 'Refreshing…' : '↻ Refresh'}
+          </button>
+        </header>
+
+        {error && <div className="form-error" role="alert">{error}</div>}
+        {message && <div className="form-success" role="status">{message}</div>}
+
+        {currentPage === 'overview' && (
+          <AdminOverview
+            user={user}
+            events={events}
+            requests={requests}
+            onNavigate={navigateToPage}
+            onOpenEvent={(eventId) => {
+              setPage('events')
+              setSearchParams({ event: String(eventId) })
+            }}
+          />
+        )}
+        {currentPage === 'events' && (
+          <EventReviewPage
+            events={events}
+            remarks={remarks}
+            setRemarks={setRemarks}
+            onReview={review}
+            reviewingId={reviewingId}
+            loading={loading}
+            selectedEventId={selectedEventId}
+            onSelectEvent={(eventId) => setSearchParams({ event: String(eventId) })}
+            onBack={() => setSearchParams({})}
+          />
+        )}
+        {currentPage === 'support' && <SupportRequestsPage requests={requests} />}
+      </section>
+    </div>
+  )
 }
