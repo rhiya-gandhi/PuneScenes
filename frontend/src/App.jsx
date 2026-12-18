@@ -22,10 +22,8 @@ function ProtectedRoute({ children }) {
 export default function App() {
   const {user}=useAuth()
   const notify=useToast()
-  const location=useLocation()
-  const isDashboard=location.pathname.startsWith('/dashboard')
   useEffect(()=>{
-    if(!user||!isDashboard)return undefined
+    if(!user)return undefined
     let active=true,unsubscribe=()=>{}
     registerPushNotifications(payload=>{
       const title=payload.notification?.title||payload.data?.title||'Pune Scenes'
@@ -35,7 +33,7 @@ export default function App() {
     }).then(stop=>{if(active)unsubscribe=stop;else stop()})
       .catch(error=>console.warn('Could not initialize push notifications.',error))
     return()=>{active=false;unsubscribe()}
-  },[user,isDashboard,notify])
+  },[user,notify])
   return <Routes>
     <Route path="/" element={<HomePage />} />
     <Route path="/events" element={<HomePage explore />} />
