@@ -2,10 +2,11 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import Brand from '../components/Brand'
 import { useAuth } from '../controllers/AuthProvider'
 import { useToast } from '../components/ToastProvider'
+import { unregisterPushNotifications } from '../models/firebaseMessaging'
+import NotificationBell from '../components/NotificationBell'
 import AdminDashboard from './dashboards/AdminDashboard'
 import HostDashboard from './dashboards/HostDashboard'
 import ViewerDashboard from './dashboards/ViewerDashboard'
-import NotificationControl from '../components/NotificationControl'
 
 const roleDashboards = {
   viewer: ViewerDashboard,
@@ -21,6 +22,11 @@ export default function DashboardPage() {
   if (role && role !== user.role) return <Navigate to={`/dashboard/${user.role}`} replace />
 
   async function handleLogout() {
+    try {
+      await unregisterPushNotifications()
+    } catch (error) {
+      console.warn('Could not unregister this browser from push notifications.', error)
+    }
     try {
       await logout()
       notify('You have been logged out.', 'success')
@@ -42,7 +48,7 @@ export default function DashboardPage() {
         <Brand />
         <div className="topbar-right">
           <span className="topbar-email">{user.email}</span>
-          <NotificationControl />
+          <NotificationBell />
           <button className="quiet-button" type="button" onClick={handleLogout}>Log out</button>
         </div>
       </header>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { authApi, getApiError } from '../../models/authApi'
 import AdminOverview from './admin/AdminOverview'
 import EventReviewPage from './admin/EventReviewPage'
@@ -14,14 +15,15 @@ function responseItems(data) {
 }
 
 export default function AdminDashboard({ user }) {
-  const [page, setPage] = useState('overview')
-  const [selectedEventId, setSelectedEventId] = useState(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const selectedEventId = searchParams.get('event')
+  const [page, setPage] = useState(() => selectedEventId ? 'events' : 'overview')
   const [events, setEvents] = useState([])
   const [requests, setRequests] = useState([])
   const [remarks, setRemarks] = useState({})
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [reviewingId, setReviewingId] = useState(null)
 
   const load = useCallback(async () => {
@@ -58,6 +60,7 @@ export default function AdminDashboard({ user }) {
       await adminApi.post(`${apiRoot}admin/events/${id}/review/`, {
         status,
         admin_remark: remarks[id] || '',
+        decision,
       })
       setMessage(decision === 'changes'
         ? 'Changes requested. The host can update and resubmit this event using your review notes.'
@@ -74,11 +77,17 @@ export default function AdminDashboard({ user }) {
     }
   }
 
+  function navigateToPage(nextPage) {
+    setPage(nextPage)
+    setSearchParams({})
+  }
+
   const navigation = [
     { id: 'overview', label: 'Overview' },
     { id: 'events', label: 'Event review', count: events.length },
     { id: 'support', label: 'Host support', count: requests.length },
   ]
+  const currentPage = selectedEventId ? 'events' : page
 
   return (
     <div className="admin-workspace">
@@ -88,11 +97,10 @@ export default function AdminDashboard({ user }) {
           {navigation.map((item) => (
             <button
               key={item.id}
-              className={page === item.id ? 'active' : ''}
+              className={currentPage === item.id ? 'active' : ''}
               type="button"
               onClick={() => {
-                setPage(item.id)
-                setSelectedEventId(null)
+                navigateToPage(item.id)
                 setError('')
                 setMessage('')
               }}
@@ -109,7 +117,7 @@ export default function AdminDashboard({ user }) {
         <header className="admin-panel-head">
           <div>
             <span className="eyebrow">ADMIN WORKSPACE</span>
-            <h2>{navigation.find((item) => item.id === page)?.label}</h2>
+            <h2>{navigation.find((item) => item.id === currentPage)?.label}</h2>
           </div>
           <button className="quiet-button" type="button" onClick={load} disabled={loading}>
             {loading ? 'Refreshing…' : '↻ Refresh'}
@@ -119,34 +127,32 @@ export default function AdminDashboard({ user }) {
         {error && <div className="form-error" role="alert">{error}</div>}
         {message && <div className="form-success" role="status">{message}</div>}
 
-        {page === 'overview' && (
+        {currentPage === 'overview' && (
           <AdminOverview
             user={user}
             events={events}
             requests={requests}
-            onNavigate={(nextPage) => {
-              setPage(nextPage)
-              setSelectedEventId(null)
-            }}
+            onNavigate={navigateToPage}
             onOpenEvent={(eventId) => {
-              setSelectedEventId(eventId)
               setPage('events')
+              setSearchParams({ event: String(eventId) })
             }}
           />
         )}
-        {page === 'events' && (
+        {currentPage === 'events' && (
           <EventReviewPage
             events={events}
             remarks={remarks}
             setRemarks={setRemarks}
             onReview={review}
             reviewingId={reviewingId}
+            loading={loading}
             selectedEventId={selectedEventId}
-            onSelectEvent={setSelectedEventId}
-            onBack={() => setSelectedEventId(null)}
+            onSelectEvent={(eventId) => setSearchParams({ event: String(eventId) })}
+            onBack={() => setSearchParams({})}
           />
         )}
-        {page === 'support' && <SupportRequestsPage requests={requests} />}
+        {currentPage === 'support' && <SupportRequestsPage requests={requests} />}
       </section>
     </div>
   )

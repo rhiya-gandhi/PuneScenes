@@ -124,11 +124,12 @@ export default function EventReviewPage({
   setRemarks,
   onReview,
   reviewingId,
+  loading,
   selectedEventId,
   onSelectEvent,
   onBack,
 }) {
-  const selectedEvent = events.find((event) => event.id === selectedEventId)
+  const selectedEvent = events.find((event) => String(event.id) === selectedEventId)
 
   if (selectedEvent) {
     return (
@@ -140,6 +141,20 @@ export default function EventReviewPage({
         reviewingId={reviewingId}
         onBack={onBack}
       />
+    )
+  }
+  if (selectedEventId && loading) {
+    return <p className="admin-empty">Loading the event submission…</p>
+  }
+  if (selectedEventId && !loading) {
+    return (
+      <div className="admin-empty-state">
+        <h3>This event is no longer pending review</h3>
+        <p>It may have already been reviewed or removed from the pending queue.</p>
+        <button className="admin-back-button" type="button" onClick={onBack}>
+          ← Back to pending submissions
+        </button>
+      </div>
     )
   }
 

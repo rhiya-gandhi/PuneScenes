@@ -21,13 +21,15 @@ It helps people explore local events, allows event hosts to submit and manage ev
 - Track events in pending, approved, rejected, and history sections.
 - Edit events more than 8 hours before they start.
 - Submit event changes for fresh Admin approval.
+- Receive browser notifications when an event is approved, rejected, or sent back for changes.
+- View and manage event notifications from the dashboard header bell.
 - Send support requests to Admin.
 
 ### Administrators
 
 - Review pending event submissions.
-- Approve or reject events with a review remark.
-- Send approval or rejection notifications to hosts.
+- Approve, reject, or request changes with a review remark.
+- Send event-specific notifications to hosts.
 - View host support requests.
 - Manage accounts and database records in Django Admin.
 
@@ -189,7 +191,7 @@ Event editing is stopped by the server when less than 8 hours remain before the 
 
 ## Firebase setup
 
-Firebase is optional, but required for browser push notifications.
+Firebase is optional, but required for browser push notifications. After signing in, the first visit to a dashboard requests notification permission if the browser has not decided yet. The permission prompt is not repeated after dismissal or denial; the user can change it in browser settings. Push notifications require HTTPS, except on localhost.
 
 ### Frontend
 
@@ -198,6 +200,7 @@ Firebase is optional, but required for browser push notifications.
 3. Enable Firebase Cloud Messaging.
 4. Generate a Web Push certificate (VAPID key).
 5. Add the VAPID key to `frontend/.env`.
+6. Keep Firebase Admin service-account credentials out of the frontend and source control.
 
 ### Backend
 
@@ -205,6 +208,9 @@ Firebase is optional, but required for browser push notifications.
 2. Store the key outside the repository.
 3. Set `FIREBASE_PROJECT_ID` in `backend/.env`.
 4. Set `FIREBASE_ADMIN_CREDENTIALS` to the full path of the service account JSON file.
+5. Set `PUBLIC_APP_URL` to the public frontend origin used by notification links.
+
+The browser registers its FCM token with the authenticated `POST /api/push-devices/` endpoint. The token is associated with the signed-in user and refreshed on dashboard visits. Event notifications are stored per user and shown in the dashboard header bell; they can be marked read individually or all at once. Background messages are displayed by `frontend/public/firebase-messaging-sw.js`; notification clicks open the related event review or host event in the dashboard. Run `python manage.py migrate` to create the in-app notification table.
 
 To deliver due Viewer reminders, run this command on a schedule such as every minute:
 
@@ -225,6 +231,17 @@ python manage.py send_due_reminders
 | Admin event review | `http://127.0.0.1:8000/api/admin/events/` |
 | Admin support view | `http://127.0.0.1:8000/api/admin/support/` |
 | Push devices | `http://127.0.0.1:8000/api/push-devices/` |
+| Notifications inbox | `http://127.0.0.1:8000/api/notifications/` |
+
+### Manually verify browser push notifications
+
+1. Start the backend and frontend and sign in as a Host or Admin.
+2. Open that account's dashboard. Grant notification permission when prompted.
+3. Confirm an FCM registration token is stored for the signed-in user in Django's `PushDevice` records.
+4. As a Host, submit a new event. A registered Admin browser should receive a notification that opens that event's review page.
+5. As Admin, approve, reject, or request changes for the event. The Host should receive a notification that opens the corresponding event in their dashboard.
+6. As Host, edit and resubmit the event. A registered Admin browser should be notified and taken to the updated submission.
+7. Repeat with the receiving browser in the background to verify service-worker notification display and click navigation.
 
 ## Useful commands
 

@@ -15,12 +15,21 @@ const dateTimeLocal = (value) => value ? new Date(value).toLocaleString() : '—
 const hostApi = authApi
 
 export default function HostDashboard({ user }) {
-  const notify=useToast()
   const [searchParams]=useSearchParams()
-  const [panel,setPanel]=useState(()=>searchParams.get('panel')==='add'?'add':'overview'), [events,setEvents]=useState([]), [requests,setRequests]=useState([])
+  const linkedEventId=searchParams.get('event')
+  const linkedStatus=searchParams.get('status')
+  const notify=useToast()
+  const initialPanel=searchParams.get('panel')==='add'?'add':
+    linkedStatus==='approved'?'approved':
+      linkedStatus==='pending'?'submitted':
+        linkedStatus==='changes_requested'?'needs-changes':
+          linkedStatus==='rejected'?'rejected':
+            linkedEventId?'rejected':'overview'
+  const [panel,setPanel]=useState(initialPanel), [events,setEvents]=useState([]), [requests,setRequests]=useState([])
   const [form,setForm]=useState(emptyForm), [editing,setEditing]=useState(null), [busy,setBusy]=useState(false), [error,setError]=useState(''), [notice,setNotice]=useState('')
   const [filter,setFilter]=useState('all')
   const previousStatuses=useRef(null)
+  const handledEventLink=useRef(null)
 
   const load = useCallback(async()=>{
     setBusy(true); setError('')
@@ -36,6 +45,26 @@ export default function HostDashboard({ user }) {
     } catch (err) { setError(getApiError(err)) } finally { setBusy(false) }
   },[notify])
   useEffect(()=>{const timer=window.setTimeout(load,0);return()=>window.clearTimeout(timer)},[load])
+  useEffect(()=>{
+    if(!linkedEventId){handledEventLink.current=null;return}
+    if(handledEventLink.current===linkedEventId||!events.some(event=>String(event.id)===linkedEventId))return
+    handledEventLink.current=linkedEventId
+    const linkedEvent=events.find(event=>String(event.id)===linkedEventId)
+    const destination=new Date(linkedEvent.starts_at).getTime()<=Date.now()
+      ?'history'
+      :linkedEvent.status==='approved'
+        ?'approved'
+        :linkedEvent.status==='pending'
+          ?'submitted'
+          :linkedEvent.status==='changes_requested'
+            ?'needs-changes'
+            :'rejected'
+    setPanel(destination)
+    const timer=window.setTimeout(()=>{
+      document.getElementById(`host-event-${linkedEventId}`)?.scrollIntoView({behavior:'smooth',block:'center'})
+    },0)
+    return()=>window.clearTimeout(timer)
+  },[events,linkedEventId])
   useEffect(()=>{
     // Poll only while this tab is visible so status notices stay timely without background traffic.
     const timer=window.setInterval(()=>{if(document.visibilityState==='visible')load()},60000)
@@ -81,7 +110,7 @@ export default function HostDashboard({ user }) {
   const nav=[['overview','Overview'],['add','Add event'],['submitted','Submitted'],['approved','Approved'],['needs-changes','Needs changes'],['rejected','Rejected'],['history','History'],['help','Help & support']]
   const shown=panel==='submitted'?eventGroups.submitted:panel==='approved'?eventGroups.approved:panel==='needs-changes'?eventGroups.changesRequested:panel==='rejected'?eventGroups.rejected:panel==='history'?eventGroups.history:[]
   const statusLabel={pending:'Pending verification',approved:'Approved',rejected:'Rejected',changes_requested:'Changes requested'}
-  function renderEventList(items){return items.length?<div className="host-event-list">{items.map(event=>{const editable=Boolean(event.can_edit);return <article className="host-event-card" key={event.id}><div className="host-event-poster">{event.poster&&<img src={event.poster} alt=""/>}</div><div className="host-event-info"><span className={`host-status status-${event.status}`}>{statusLabel[event.status]}</span><h3>{event.title}</h3><p>{event.category} · {dateTimeLocal(event.starts_at)}</p><p>{event.venue}, {event.area} · {Number(event.price)===0?'Free':`₹${event.price}`}</p>{event.admin_remark&&<blockquote><b>Admin remark</b><br/>{event.admin_remark}</blockquote>}{event.reviewed_at&&<small>Reviewed {dateTimeLocal(event.reviewed_at)}</small>}</div>{panel!=='history'&&<button className="quiet-button" disabled={!editable} title={!editable?'Editing closes 8 hours before start':''} onClick={()=>startEdit(event)}>{editable?'Edit':'Locked'}</button>}</article>})}</div>:<div className="host-empty"><b>No events here yet</b><p>Events will appear in this panel as their status changes.</p>{panel!=='history'&&<button className="host-primary" onClick={()=>setPanel('add')}>Add an event</button>}</div>}
+  function renderEventList(items){return items.length?<div className="host-event-list">{items.map(event=>{const editable=Boolean(event.can_edit);return <article id={`host-event-${event.id}`} className={`host-event-card${String(event.id)===linkedEventId?' host-event-card-linked':''}`} key={event.id}><div className="host-event-poster">{event.poster&&<img src={event.poster} alt=""/>}</div><div className="host-event-info"><span className={`host-status status-${event.status}`}>{statusLabel[event.status]}</span><h3>{event.title}</h3><p>{event.category} · {dateTimeLocal(event.starts_at)}</p><p>{event.venue}, {event.area} · {Number(event.price)===0?'Free':`₹${event.price}`}</p>{event.admin_remark&&<blockquote><b>Admin remark</b><br/>{event.admin_remark}</blockquote>}{event.reviewed_at&&<small>Reviewed {dateTimeLocal(event.reviewed_at)}</small>}</div>{panel!=='history'&&<button className="quiet-button" disabled={!editable} title={!editable?'Editing closes 8 hours before start':''} onClick={()=>startEdit(event)}>{editable?'Edit':'Locked'}</button>}</article>})}</div>:<div className="host-empty"><b>No events here yet</b><p>Events will appear in this panel as their status changes.</p>{panel!=='history'&&<button className="host-primary" onClick={()=>setPanel('add')}>Add an event</button>}</div>}
 
   return <div className="host-workspace">
     <aside className="host-sidebar"><div className="host-side-title">HOST STUDIO</div>{nav.map(([key,label])=><button key={key} className={panel===key?'active':''} onClick={()=>{setPanel(key);setError('');setNotice('')}}>{label}{key==='submitted'&&eventGroups.submitted.length>0&&<span>{eventGroups.submitted.length}</span>}{key==='needs-changes'&&eventGroups.changesRequested.length>0&&<span>{eventGroups.changesRequested.length}</span>}</button>)}<Link to="/" className="host-main-link">↗ Main website</Link></aside>
