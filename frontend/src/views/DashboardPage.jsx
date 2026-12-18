@@ -40,6 +40,7 @@ export default function DashboardPage() {
   const displayName = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email
   const RoleDashboard = roleDashboards[user.role] || ViewerDashboard
   const isAdmin = user.role === 'admin'
+  const isHost = user.role === 'host'
 
   return (
     <main className="dashboard-page">
@@ -51,7 +52,7 @@ export default function DashboardPage() {
           <button className="quiet-button" type="button" onClick={handleLogout}>Log out</button>
         </div>
       </header>
-      <section className={`dashboard-content${isAdmin ? ' dashboard-content-admin' : ''}`}>
+      <section className={`dashboard-content${isAdmin ? ' dashboard-content-admin' : ''}${isHost ? ' dashboard-content-host' : ''}`}>
         <div className="dashboard-heading">
           <div>
             <span className="eyebrow">Your dashboard</span>
@@ -60,7 +61,7 @@ export default function DashboardPage() {
           </div>
           <span className="role-badge">{user.role}</span>
         </div>
-        <article className={`dashboard-card${isAdmin ? ' dashboard-card-admin' : ''}`}>
+        <article className={`dashboard-card${isAdmin ? ' dashboard-card-admin' : ''}${isHost ? ' dashboard-card-host' : ''}`}>
           <RoleDashboard user={user} />
         </article>
       </section>

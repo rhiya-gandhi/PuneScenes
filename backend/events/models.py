@@ -11,6 +11,7 @@ class Event(models.Model):
         PENDING = 'pending', 'Pending verification'
         APPROVED = 'approved', 'Approved'
         REJECTED = 'rejected', 'Rejected'
+        CHANGES_REQUESTED = 'changes_requested', 'Changes requested'
 
     host = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='hosted_events')
     title = models.CharField(max_length=180)
@@ -24,7 +25,7 @@ class Event(models.Model):
     price = models.DecimalField(max_digits=9, decimal_places=2, validators=[MinValueValidator(0)])
     poster = models.ImageField(upload_to='event-posters/', blank=True, validators=[FileExtensionValidator(['jpg', 'jpeg', 'png', 'webp'])])
     registration_url = models.URLField(blank=True)
-    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
     admin_remark = models.TextField(blank=True)
     submitted_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

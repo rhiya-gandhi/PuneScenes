@@ -58,7 +58,7 @@ class HostEventViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = Event.objects.filter(host=self.request.user)
         tab = self.request.query_params.get('status')
-        if tab in (Event.Status.PENDING, Event.Status.APPROVED, Event.Status.REJECTED): qs = qs.filter(status=tab)
+        if tab in (Event.Status.PENDING, Event.Status.APPROVED, Event.Status.REJECTED, Event.Status.CHANGES_REQUESTED): qs = qs.filter(status=tab)
         if self.request.query_params.get('history') == 'true': qs = qs.filter(starts_at__lte=timezone.now())
         return qs
 
@@ -107,8 +107,8 @@ class AdminReviewViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         selected = self.request.query_params.get('status', Event.Status.PENDING)
-        if selected not in (Event.Status.PENDING, Event.Status.APPROVED, Event.Status.REJECTED):
-            raise ValidationError({'status': 'Choose pending, approved, or rejected.'})
+        if selected not in (Event.Status.PENDING, Event.Status.APPROVED, Event.Status.REJECTED, Event.Status.CHANGES_REQUESTED):
+            raise ValidationError({'status': 'Choose pending, approved, rejected, or changes_requested.'})
         return super().get_queryset().filter(status=selected)
 
     @action(detail=True, methods=['post'])
@@ -124,7 +124,9 @@ class AdminReviewViewSet(viewsets.ReadOnlyModelViewSet):
         event.save(update_fields=['status', 'admin_remark', 'reviewed_at', 'updated_at'])
         decision = serializer.validated_data.get(
             'decision',
-            'approve' if event.status == Event.Status.APPROVED else 'reject',
+            'approve' if event.status == Event.Status.APPROVED else
+            'changes' if event.status == Event.Status.CHANGES_REQUESTED else
+            'reject',
         )
         remark_text = f' {event.admin_remark[:300]}' if event.admin_remark else ''
         if decision == 'approve':
@@ -134,7 +136,7 @@ class AdminReviewViewSet(viewsets.ReadOnlyModelViewSet):
         elif decision == 'changes':
             title = 'Changes have been requested for your event'
             body = f'Please update “{event.title}”.{remark_text}'
-            status_path = 'changes'
+            status_path = 'changes_requested'
         else:
             title = 'Your event has been rejected'
             body = f'“{event.title}” has been rejected.{remark_text}'

@@ -20,7 +20,7 @@ function EventCard({ event }) {
 }
 
 export default function HomePage({ explore = false }) {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [events, setEvents] = useState([])
@@ -60,9 +60,18 @@ export default function HomePage({ explore = false }) {
 
   const sections = [['Trending in Pune',visible.slice(0,4)],['This Weekend',visible.filter(e=>Math.ceil((new Date(e.date)-currentTime)/86400000)<=7).slice(0,4)],['Free Events',visible.filter(e=>Number(e.price)===0).slice(0,4)],['Workshops & Learning',visible.filter(e=>/workshop|learning/i.test(e.category)).slice(0,4)],['College Events',visible.filter(e=>/college/i.test(e.category)).slice(0,4)]]
   function chooseCategory(value) { setCategory(value); navigate(`/events${value ? `?category=${encodeURIComponent(value)}` : ''}`, {replace:true}) }
+  async function handleLogout() {
+    try {
+      await logout()
+    } catch {
+      // Continue to the login page if the server cannot confirm logout.
+    } finally {
+      navigate('/login', { replace: true })
+    }
+  }
 
   return <div className="discover-page">
-    <header className="discover-nav"><Link className="discover-brand" to="/"><span className="brand-mark">P</span><span>Pune <b>Scenes</b></span></Link><button className="location-pill" aria-label="Location Pune">⌖ <span>Pune</span>⌄</button><form className="nav-search" onSubmit={e=>{e.preventDefault();navigate(`/events?q=${encodeURIComponent(query)}`)}}><span>⌕</span><input aria-label="Search events" placeholder="Search events, activities, experiences" value={query} onChange={e=>setQuery(e.target.value)}/><button aria-label="Submit search">Search</button></form><nav className="nav-links"><Link to="/">Home</Link><Link to="/events">Explore</Link><a href="#categories">Categories</a><a href="#about">About</a></nav><div className="nav-auth">{user ? <Link className="profile-link" to={`/dashboard/${user.role}`}>My account ↗</Link> : <><Link className="nav-login" to={`/login?next=${encodeURIComponent(window.location.pathname)}`}>Log in</Link><Link className="nav-register" to="/register">Sign up</Link></>}</div></header>
+    <header className="discover-nav"><Link className="discover-brand" to="/"><span className="brand-mark">P</span><span>Pune <b>Scenes</b></span></Link><button className="location-pill" aria-label="Location Pune">⌖ <span>Pune</span>⌄</button><form className="nav-search" onSubmit={e=>{e.preventDefault();navigate(`/events?q=${encodeURIComponent(query)}`)}}><span>⌕</span><input aria-label="Search events" placeholder="Search events, activities, experiences" value={query} onChange={e=>setQuery(e.target.value)}/><button aria-label="Submit search">Search</button></form><nav className="nav-links"><Link to="/">Home</Link><Link to="/events">Explore</Link><a href="#categories">Categories</a><a href="#about">About</a></nav><div className="nav-auth">{user ? <>{user.role === 'host' && <Link className="host-quick-link" to="/dashboard/host?panel=add">Add event</Link>}<details className="profile-menu"><summary className="profile-trigger">My Profile <span aria-hidden="true">⌄</span></summary><div className="profile-menu-panel"><span className="profile-menu-email">{user.email}</span><Link to={`/dashboard/${user.role}`}>My Account</Link><button type="button" onClick={handleLogout}>Log out</button></div></details></> : <><Link className="nav-login" to={`/login?next=${encodeURIComponent(window.location.pathname)}`}>Log in</Link><Link className="nav-register" to="/register">Sign up</Link></>}</div></header>
     <main>
       {!explore && <section className="discovery-hero"><div className="hero-text"><span className="hero-kicker">YOUR CITY, YOUR SCENE</span><h1>Discover what’s<br/><em>happening in Pune.</em></h1><p>Find the live music, little-known workshops and big nights out that make this city yours.</p><form className="hero-search" onSubmit={e=>{e.preventDefault();navigate(`/events?q=${encodeURIComponent(query)}`)}}><span>⌕</span><input placeholder="What are you in the mood for?" value={query} onChange={e=>setQuery(e.target.value)}/><button>Explore events</button></form><div className="hero-proof"><span>✦ Curated for Pune</span><span>◷ Your next plan is here</span></div></div><div className="hero-art"><div className="hero-photo"></div><div className="hero-note"><span>THE CITY IS YOURS</span><b>Make a<br/>night of it.</b><small>Find your next Pune moment ↗</small></div><span className="hero-spark">✳</span><span className="hero-orbit">PUNE · PEOPLE · PLANS ·</span></div></section>}
       <section className="category-section" id="categories"><div className="section-heading"><div><span className="section-kicker">FIND YOUR KIND OF FUN</span><h2>What are you into?</h2></div><Link to="/events">All categories ↗</Link></div><div className="category-row">{categories.map(([label,icon],i)=><button className={`category-tile cat-${i}`} key={label} onClick={()=>chooseCategory(category===label?'':label)} aria-pressed={category===label}><span>{icon}</span><b>{label}</b></button>)}</div></section>
