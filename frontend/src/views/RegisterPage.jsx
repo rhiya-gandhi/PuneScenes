@@ -292,7 +292,7 @@ export default function RegisterPage() {
             Log in
           </Link>
         </p>
-  `1qq22`      </div>
+        </div>
     </AuthLayout>
   )
 }
