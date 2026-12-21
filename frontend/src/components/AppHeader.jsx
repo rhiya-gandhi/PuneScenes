@@ -61,12 +61,22 @@ export default function AppHeader({ query = '', onQueryChange, category = '', on
       <div className="nav-auth">
         {user ? <>
           <NotificationBell />
+          
           <div className="profile-menu" ref={menuRef}>
             <button type="button" className="profile-avatar" aria-label="Open account menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>
               {photo ? <img src={photo} alt="" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>}
             </button>
-            {menuOpen && <div className="profile-menu-panel"><span className="profile-menu-email">{user.email}</span><Link onClick={() => setMenuOpen(false)} to={`/dashboard/${user.role}`}>My Account</Link>{user.role === 'admin' && <Link onClick={() => setMenuOpen(false)} to="/dashboard/admin">Admin Dashboard</Link>}<button type="button" onClick={() => { setMenuOpen(false); onLogout?.() }}>Logout</button></div>}
+            {menuOpen && <div className="profile-menu-panel"><span className="profile-menu-email">{user.email}</span>
+            {user.role === 'viewer' ? (
+            <Link onClick={() => setMenuOpen(false)} to="/dashboard/viewer">My Account</Link>
+            ) : (
+            <Link onClick={() => setMenuOpen(false)} to={`/dashboard/${user.role}`}>
+            {user.role === 'admin' ? 'Admin Dashboard' : 'Host Dashboard'}
+            </Link>
+            )}
+            <button type="button" onClick={() => { setMenuOpen(false); onLogout?.() }}>Logout</button></div>}
           </div>
+          <span className="role-badge">{user.role}</span>
         </> : <><Link className="nav-login" to={`/login?next=${encodeURIComponent(window.location.pathname)}`}>Login</Link><Link className="nav-register" to="/register">Register</Link></>}
       </div>
     </div>

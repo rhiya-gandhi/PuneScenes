@@ -117,5 +117,5 @@
 .notification-control svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .notification-enabled-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border: 1px solid white; border-radius: 50%; background: #16a34a; }
 .host-quick-link:hover { border-color: #ea580c; background: #ea580c; }
-@media (min-width: 901px) { .dashboard-content-host { width: calc(100% - 24px); max-width: none; padding-top: 28px; } .dashboard-card-host { padding: clamp(20px, 2vw, 30px); } }
+@media (min-width: 901px) { .dashboard-page .dashboard-content-host, .dashboard-page .dashboard-content-admin, .dashboard-page .dashboard-content-viewer { width: calc(100% - 24px); max-width: none; padding-top: 28px; } .dashboard-card-host { padding: clamp(20px, 2vw, 30px); } }
 @media (max-width: 760px) { .nav-auth { margin-left: 0; } }

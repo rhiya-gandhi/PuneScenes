@@ -52,7 +52,6 @@ export default function DashboardPage() {
             <h1>Hello, {displayName}</h1>
             <p>Welcome to Pune Scenes.</p>
           </div>
-          <span className="role-badge">{user.role}</span>
         </div>
         <article className={`dashboard-card${isAdmin ? ' dashboard-card-admin' : ''}${isHost ? ' dashboard-card-host' : ''}${isViewer ? ' dashboard-card-viewer' : ''}`}>
           <RoleDashboard user={user} />
