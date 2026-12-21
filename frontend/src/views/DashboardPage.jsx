@@ -1,6 +1,5 @@
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import Brand from '../components/Brand'
-import NotificationBell from '../components/NotificationBell'
+import AppHeader from '../components/AppHeader'
 import { useAuth } from '../controllers/AuthProvider'
 import { useToast } from '../components/ToastProvider'
 import { unregisterPushNotifications } from '../models/firebaseMessaging'
@@ -45,14 +44,7 @@ export default function DashboardPage() {
 
   return (
     <main className="dashboard-page">
-      <header className="topbar">
-        <Brand />
-        <div className="topbar-right">
-          <NotificationBell />
-          <span className="topbar-email">{user.email}</span>
-          <button className="quiet-button" type="button" onClick={handleLogout}>Log out</button>
-        </div>
-      </header>
+      <AppHeader onLogout={handleLogout} showCategories={false} showSearch={false} />
       <section className={`dashboard-content${isAdmin ? ' dashboard-content-admin' : ''}${isHost ? ' dashboard-content-host' : ''}${isViewer ? ' dashboard-content-viewer' : ''}`}>
         <div className="dashboard-heading">
           <div>
