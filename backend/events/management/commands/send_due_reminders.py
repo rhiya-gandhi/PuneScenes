@@ -5,6 +5,9 @@ from django.conf import settings
 from django.utils import timezone
 from events.models import Event, EventReminder
 from events.push import notify_user
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
@@ -15,6 +18,7 @@ class Command(BaseCommand):
             self.stdout.write('FCM credentials are not configured; no reminders were sent.')
             return
         now = timezone.now()
+        logger.info('[REMINDER] Reminder execution started.')
         reminders = EventReminder.objects.filter(
             sent_at__isnull=True,
             remind_at__lte=now,
@@ -23,7 +27,7 @@ class Command(BaseCommand):
         ).filter(user__push_devices__isnull=False).select_related('user', 'event').distinct()
         delivered = 0
         for reminder in reminders.iterator(chunk_size=200):
-            # Only mark delivered when FCM accepted a message; otherwise the next run can retry.
+            # sent_at records FCM acceptance, not delivery to the device.
             sent = notify_user(
                 reminder.user,
                 'Your Pune event reminder',
@@ -35,4 +39,7 @@ class Command(BaseCommand):
                 reminder.sent_at = now
                 reminder.save(update_fields=['sent_at'])
                 delivered += 1
-        self.stdout.write(self.style.SUCCESS(f'Delivered {delivered} reminder(s).'))
+                logger.info('[REMINDER] FCM accepted reminder for user %s, event %s.', reminder.user_id, reminder.event_id)
+            else:
+                logger.warning('[REMINDER] No FCM acceptance for user %s, event %s; it will retry.', reminder.user_id, reminder.event_id)
+        self.stdout.write(self.style.SUCCESS(f'FCM accepted {delivered} reminder(s).'))

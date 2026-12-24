@@ -1,6 +1,7 @@
 """Public discovery, host workspace, and admin verification API endpoints."""
 
 from datetime import timedelta
+import logging
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import pagination, viewsets
@@ -10,10 +11,12 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .models import Event, EventLike, EventReminder, Notification, PushDevice, SupportRequest
+from .models import Event, EventLike, EventReminder, ItineraryEvent, UserItinerary, Notification, PushDevice, SupportRequest
 from .permissions import IsAdminRole, IsHost
 from .serializers import EventSerializer, NotificationSerializer, PublicEventSerializer, ReviewSerializer, SupportRequestSerializer
 from .push import notify_role, notify_user
+
+logger = logging.getLogger(__name__)
 
 
 class DashboardPagination(pagination.PageNumberPagination):
@@ -255,6 +258,133 @@ class ViewerSavedEventsView(APIView):
         ).order_by('starts_at')
         serializer = PublicEventSerializer(events, many=True, context={'request': request})
         return Response(serializer.data)
+
+
+def validate_itinerary_payload(data):
+    from datetime import date, time
+    from rest_framework.exceptions import ValidationError
+    try:
+        start = date.fromisoformat(data.get('start_date', ''))
+        days = int(data.get('days', 0))
+        availability = data.get('availability', {})
+        categories = data.get('categories', [])
+        event_ids = data.get('event_ids', [])
+    except (TypeError, ValueError):
+        raise ValidationError({'detail': 'Provide a valid start date and duration.'})
+    if start < timezone.localdate() or not 1 <= days <= 7:
+        raise ValidationError({'detail': 'Choose today or a future date and a duration from 1 to 7 days.'})
+    if not isinstance(availability, dict) or not isinstance(categories, list) or not isinstance(event_ids, list):
+        raise ValidationError({'detail': 'Availability, categories, and event_ids must be lists or objects.'})
+    dates = [(start + timedelta(days=i)).isoformat() for i in range(days)]
+    for day in dates:
+        config = availability.get(day)
+        if not isinstance(config, dict):
+            raise ValidationError({'availability': f'Availability is required for {day}.'})
+        slots = [{'start': '00:00', 'end': '23:59'}] if config.get('full_day') else config.get('slots', [])
+        if not slots:
+            raise ValidationError({'availability': f'Add at least one available time slot for {day}.'})
+        parsed = []
+        for slot in slots:
+            try:
+                left, right = time.fromisoformat(slot['start']), time.fromisoformat(slot['end'])
+            except (KeyError, TypeError, ValueError):
+                raise ValidationError({'availability': f'Use valid start and end times for {day}.'})
+            if left >= right:
+                raise ValidationError({'availability': f'Availability must end after it starts on {day}.'})
+            parsed.append((left, right))
+        parsed.sort()
+        if any(parsed[i][0] < parsed[i-1][1] for i in range(1, len(parsed))):
+            raise ValidationError({'availability': f'Availability slots overlap on {day}.'})
+    return start, start + timedelta(days=days-1), availability, categories, event_ids
+
+
+class ItineraryView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def _viewer(self, request):
+        if request.user.role != 'viewer':
+            raise PermissionDenied('Itineraries are available to Viewer accounts.')
+
+    def get(self, request):
+        self._viewer(request)
+        itinerary = UserItinerary.objects.filter(user=request.user).prefetch_related('items__event').first()
+        if not itinerary:
+            return Response(None)
+        all_events = [item.event for item in itinerary.items.all()]
+        events = [event for event in all_events if event.status == Event.Status.APPROVED and (event.ends_at or event.starts_at) > timezone.now()]
+        past_events = [event for event in all_events if (event.ends_at or event.starts_at) <= timezone.now()]
+        from .serializers import PublicEventSerializer
+        return Response({'id': itinerary.id, 'start_date': itinerary.start_date, 'end_date': itinerary.end_date,
+                         'categories': itinerary.categories, 'availability': itinerary.availability,
+                         'events': PublicEventSerializer(events, many=True, context={'request': request}).data,
+                         'past_events': PublicEventSerializer(past_events, many=True, context={'request': request}).data})
+
+    def post(self, request):
+        self._viewer(request)
+        start, end, availability, categories, ids = validate_itinerary_payload(request.data)
+        qs = Event.objects.filter(id__in=ids, status=Event.Status.APPROVED, starts_at__gt=timezone.now(), starts_at__date__gte=start, starts_at__date__lte=end).exclude(ends_at__isnull=True)
+        if categories:
+            qs = qs.filter(category__in=categories)
+        events = list(qs.order_by('starts_at'))
+        if len(events) != len(set(ids)):
+            raise ValidationError({'event_ids': 'One or more events are unavailable, outside the date range, or have no known end time.'})
+        for event in events:
+            day = timezone.localtime(event.starts_at).date().isoformat()
+            cfg = availability[day]
+            slots = [{'start': '00:00', 'end': '23:59'}] if cfg.get('full_day') else cfg.get('slots', [])
+            start_local, end_local = timezone.localtime(event.starts_at), timezone.localtime(event.ends_at)
+            if start_local.date() != end_local.date() or not any(timezone.datetime.strptime(s['start'], '%H:%M').time() <= start_local.time() and end_local.time() <= timezone.datetime.strptime(s['end'], '%H:%M').time() for s in slots):
+                raise ValidationError({'event_ids': f'{event.title} falls outside your availability.'})
+        for previous, current in zip(events, events[1:]):
+            if previous.ends_at > current.starts_at:
+                raise ValidationError({'event_ids': f'{previous.title} overlaps {current.title}.'})
+        old_itineraries = UserItinerary.objects.filter(user=request.user)
+        old_event_ids = set(ItineraryEvent.objects.filter(itinerary__in=old_itineraries).values_list('event_id', flat=True))
+        history_ids = list(Event.objects.filter(id__in=old_event_ids, ends_at__lte=timezone.now()).values_list('id', flat=True))
+        itinerary = UserItinerary.objects.create(user=request.user, start_date=start, end_date=end, categories=categories, availability=availability)
+        ItineraryEvent.objects.bulk_create([ItineraryEvent(itinerary=itinerary, event_id=event_id) for event_id in history_ids] + [ItineraryEvent(itinerary=itinerary, event=e) for e in events])
+        selected_ids = {event.id for event in events}
+        EventReminder.objects.filter(user=request.user, event_id__in=old_event_ids - selected_ids, sent_at__isnull=True).delete()
+        old_itineraries.exclude(pk=itinerary.pk).delete()
+        for event in events:
+            reminder_at = event.starts_at - timedelta(hours=2)
+            # If a user saves within two hours of start, make the reminder due on the
+            # next scheduler pass instead of silently skipping it.
+            EventReminder.objects.update_or_create(user=request.user, event=event, defaults={'remind_at': max(reminder_at, timezone.now()), 'sent_at': None})
+        logger.info('[ITINERARY] Saved itinerary %s for user %s with %s events.', itinerary.id, request.user.id, len(events))
+        return Response({'id': itinerary.id, 'saved': len(events)}, status=201)
+
+    def delete(self, request):
+        self._viewer(request)
+        itinerary_ids = UserItinerary.objects.filter(user=request.user).values_list('id', flat=True)
+        event_ids = ItineraryEvent.objects.filter(itinerary_id__in=itinerary_ids).values_list('event_id', flat=True)
+        EventReminder.objects.filter(user=request.user, event_id__in=event_ids, sent_at__isnull=True).delete()
+        UserItinerary.objects.filter(user=request.user).delete()
+        return Response(status=204)
+
+
+class ItineraryCategoriesView(APIView):
+    permission_classes = (IsAuthenticated,)
+    def get(self, request):
+        return Response(list(Event.objects.filter(status=Event.Status.APPROVED, starts_at__gt=timezone.now()).order_by().values_list('category', flat=True).distinct()))
+
+
+class ItineraryPlanView(APIView):
+    permission_classes = (IsAuthenticated,)
+    def post(self, request):
+        if request.user.role != 'viewer': raise PermissionDenied('Planning is available to Viewer accounts.')
+        start, end, availability, categories, _ = validate_itinerary_payload({**request.data, 'event_ids': []})
+        qs = Event.objects.filter(status=Event.Status.APPROVED, starts_at__gt=timezone.now(), starts_at__date__gte=start, starts_at__date__lte=end, ends_at__isnull=False)
+        if categories: qs = qs.filter(category__in=categories)
+        matches = []
+        for event in qs.order_by('starts_at'):
+            day = timezone.localtime(event.starts_at).date().isoformat(); cfg = availability[day]
+            slots = [{'start':'00:00','end':'23:59'}] if cfg.get('full_day') else cfg.get('slots', [])
+            a,b = timezone.localtime(event.starts_at), timezone.localtime(event.ends_at)
+            if a.date() == b.date() and any(timezone.datetime.strptime(s['start'],'%H:%M').time() <= a.time() and b.time() <= timezone.datetime.strptime(s['end'],'%H:%M').time() for s in slots): matches.append(event)
+        from .serializers import PublicEventSerializer
+        logger.info('[ITINERARY] %s eligible events found for user %s.', len(matches), request.user.id)
+        return Response(PublicEventSerializer(matches, many=True, context={'request': request}).data)
 
 
 class AdminSupportViewSet(viewsets.ReadOnlyModelViewSet):
