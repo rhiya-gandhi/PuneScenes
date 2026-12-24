@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
-import { useAuth } from '../controllers/AuthProvider'
-import { categories, demoEvents } from '../data/demoEvents'
+import { useAuth } from '../controllers/useAuth'
 import AppHeader from '../components/AppHeader'
 import { unregisterPushNotifications } from '../models/firebaseMessaging'
 
@@ -22,7 +21,7 @@ function EventCard({ event }) {
 }
 
 export default function HomePage({ explore = false }) {
-  const { user, logout } = useAuth()
+  const { logout } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [events, setEvents] = useState([])
@@ -33,16 +32,29 @@ export default function HomePage({ explore = false }) {
   const [sort, setSort] = useState('upcoming')
   const [date, setDate] = useState('')
   const [loading, setLoading] = useState(true)
-  const [apiState, setApiState] = useState('demo')
+  const [apiState, setApiState] = useState('loading')
   const [currentTime, setCurrentTime] = useState(() => Date.now())
 
   useEffect(() => {
     let alive = true
-    axios.get(`${apiBase}/events/`, { params:{ page_size:100 } }).then(({data}) => {
-      const list = Array.isArray(data) ? data : data.results
-      if (alive && Array.isArray(list) && list.length) { setEvents(list.map(normalizeEvent)); setApiState('live') }
-      else if (alive) setApiState(import.meta.env.DEV ? 'demo' : 'live')
-    }).catch(() => { if (alive) setApiState(import.meta.env.DEV ? 'demo' : 'live') }).finally(() => { if (alive) setLoading(false) })
+    async function loadEvents() {
+      try {
+        let url = `${apiBase}/events/`
+        const list = []
+        while (url && list.length < 5000) {
+          const { data } = await axios.get(url, { params: url.endsWith('/events/') ? { page_size: 100 } : undefined })
+          if (Array.isArray(data)) { list.push(...data); break }
+          list.push(...(Array.isArray(data.results) ? data.results : []))
+          url = data.next || ''
+        }
+        if (alive) { setEvents(list.map(normalizeEvent)); setApiState('live') }
+      } catch {
+        if (alive) setApiState('error')
+      } finally {
+        if (alive) setLoading(false)
+      }
+    }
+    loadEvents()
     return () => { alive = false }
   }, [])
   useEffect(() => {
@@ -52,7 +64,7 @@ export default function HomePage({ explore = false }) {
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const source = events.length ? events : (import.meta.env.DEV ? demoEvents : [])
+    const source = events
     return source.filter((e) => (!q || [e.title,e.category,e.venue,e.area,e.description].some((v)=>String(v||'').toLowerCase().includes(q)))
       && (!category || e.category === category) && (!area || String(e.area||'').toLowerCase().includes(area.toLowerCase()))
       && (!price || (price === 'free' ? Number(e.price) === 0 : Number(e.price) > 0))
@@ -78,13 +90,13 @@ export default function HomePage({ explore = false }) {
   }
 
   return <div className="discover-page">
-    <AppHeader query={query} onQueryChange={setQuery} category={category} onCategoryChange={chooseCategory} date={date} onDateChange={setDate} price={price} onPriceChange={setPrice} onLogout={handleLogout} />
+    <AppHeader query={query} onQueryChange={setQuery} category={category} categoryOptions={[...new Set(events.map(event => event.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b))} onCategoryChange={chooseCategory} date={date} onDateChange={setDate} price={price} onPriceChange={setPrice} onLogout={handleLogout} />
     <main>
       {!explore && <section className="discovery-hero"><div className="hero-text"><span className="hero-kicker">YOUR CITY, YOUR SCENE</span><h1>Discover what’s<br/><em>happening in Pune.</em></h1><p>Find the live music, little-known workshops and big nights out that make this city yours.</p><div className="hero-proof"><span>✦ Curated for Pune</span><span>◷ Your next plan is here</span></div></div><div className="hero-art"><div className="hero-photo"></div><div className="hero-note"><span>THE CITY IS YOURS</span><b>Make a<br/>night of it.</b><small>Find your next Pune moment ↗</small></div><span className="hero-spark">✳</span><span className="hero-orbit">PUNE · PEOPLE · PLANS ·</span></div></section>}
-      <section className="events-area" id="events"><div className="section-heading"><div><span className="section-kicker">A GOOD PLACE TO START</span><h2>{explore?'Explore events':'Events worth stepping out for'}</h2></div><span className="demo-label">{apiState==='live'?'PUNE PICKS':'PREVIEW · SAMPLE EVENTS'}</span></div>
-        <div className="filters-bar"><select aria-label="Filter by category" value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{categories.map(([c])=><option key={c}>{c}</option>)}</select><input aria-label="Filter by date" type="date" value={date} onChange={e=>setDate(e.target.value)}/><input aria-label="Filter by area" className="area-filter" placeholder="Area" value={area} onChange={e=>setArea(e.target.value)}/><select aria-label="Filter by price" value={price} onChange={e=>setPrice(e.target.value)}><option value="">Any price</option><option value="free">Free</option><option value="paid">Paid</option></select><select aria-label="Sort events" value={sort} onChange={e=>setSort(e.target.value)}><option value="upcoming">Upcoming first</option><option value="recent">Recently added</option><option value="price">Price: low to high</option></select></div>
+      <section className="events-area" id="events"><div className="section-heading"><div><span className="section-kicker">A GOOD PLACE TO START</span><h2>{explore?'Explore events':'Events worth stepping out for'}</h2></div></div>
+        <div className="filters-bar"><select aria-label="Filter by category" value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{[...new Set(events.map(event => event.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b)).map(c=><option key={c}>{c}</option>)}</select><input aria-label="Filter by date" type="date" value={date} onChange={e=>setDate(e.target.value)}/><input aria-label="Filter by area" className="area-filter" placeholder="Area" value={area} onChange={e=>setArea(e.target.value)}/><select aria-label="Filter by price" value={price} onChange={e=>setPrice(e.target.value)}><option value="">Any price</option><option value="free">Free</option><option value="paid">Paid</option></select><select aria-label="Sort events" value={sort} onChange={e=>setSort(e.target.value)}><option value="upcoming">Upcoming first</option><option value="recent">Recently added</option><option value="price">Price: low to high</option></select></div>
         {explore ? <div className="event-grid">{visible.map(e=><EventCard event={e} key={e.id}/>)}</div> : <><div className="event-grid featured-grid">{visible.slice(0,4).map(e=><EventCard event={e} key={e.id}/>)}</div>{sections.map(([title,items])=>items.length>0&&<div className="event-strip" key={title}><div className="strip-heading"><h3>{title}</h3><Link to="/events">See all ↗</Link></div><div className="strip-grid">{items.map(e=><EventCard event={e} key={`${title}-${e.id}`}/>)}</div></div>)}</>}
-        {!visible.length && <div className="empty-events"><span>⌕</span><h3>No events match those filters</h3><p>Try a different search or clear your filters to discover more in Pune.</p><button onClick={()=>{setQuery('');setCategory('');setArea('');setDate('');setPrice('')}}>Clear filters</button></div>}
+        {!loading && !visible.length && <div className="empty-events"><span>⌕</span><h3>{apiState==='error'?'Events are temporarily unavailable':events.length?'No events match those filters':'No events available yet'}</h3><p>{apiState==='error'?'Please try again in a moment.':events.length?'Try a different search or clear your filters to discover more in Pune.':'Approved events will appear here when hosts publish them.'}</p>{events.length>0&&<button onClick={()=>{setQuery('');setCategory('');setArea('');setDate('');setPrice('')}}>Clear filters</button>}</div>}
         {loading && <p className="source-note">Loading published events…</p>}
       </section>
       <section className="city-callout" id="about"><div><span className="section-kicker">MADE FOR THE CITY WE LOVE</span><h2>There’s always more<br/>to Pune than you know.</h2><p>From a gig around the corner to a workshop you didn’t know you needed, find a reason to get out there.</p><Link to="/events" className="callout-button">Find your next plan ↗</Link></div><div className="callout-stamp">PUNE<br/><span>✳</span><br/>SCENES</div></section>

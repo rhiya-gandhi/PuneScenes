@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { useAuth } from './controllers/AuthProvider'
+import { useAuth } from './controllers/useAuth'
 import LoginPage from './views/LoginPage'
 import RegisterPage from './views/RegisterPage'
 import DashboardPage from './views/DashboardPage'
@@ -8,14 +8,15 @@ import HomePage from './views/HomePage'
 import EventDetailsPage from './views/EventDetailsPage'
 import ItineraryPage from './views/ItineraryPage'
 import { registerPushNotifications } from './models/firebaseMessaging'
-import { useToast } from './components/ToastProvider'
+import { useToast } from './components/useToast'
 import './App.css'
 
-function ProtectedRoute({ children }) {
+function ProtectedRoute({ children, roles }) {
   const { user, loading } = useAuth()
   const location = useLocation()
   if (loading) return <div className="page-loading">Loading Pune Scenes…</div>
-  if (user) return children
+  if (user && (!roles || roles.includes(user.role))) return children
+  if (user) return <Navigate to={`/dashboard/${user.role}`} replace />
   const next = `${location.pathname}${location.search}`
   return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
 }
@@ -39,8 +40,8 @@ export default function App() {
     <Route path="/" element={<HomePage />} />
     <Route path="/events" element={<HomePage explore />} />
     <Route path="/events/:eventId" element={<EventDetailsPage />} />
-    <Route path="/plan-my-day" element={<ProtectedRoute><ItineraryPage /></ProtectedRoute>} />
-    <Route path="/my-itinerary" element={<ProtectedRoute><ItineraryPage showSaved /></ProtectedRoute>} />
+    <Route path="/plan-my-day" element={<ProtectedRoute roles={['viewer']}><ItineraryPage /></ProtectedRoute>} />
+    <Route path="/my-itinerary" element={<ProtectedRoute roles={['viewer']}><ItineraryPage showSaved /></ProtectedRoute>} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
     <Route path="/dashboard/:role?" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />

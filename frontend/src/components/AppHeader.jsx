@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { categories } from '../data/demoEvents'
-import { useAuth } from '../controllers/AuthProvider'
+import { useAuth } from '../controllers/useAuth'
 import NotificationBell from './NotificationBell'
 
-const quickCategories = ['For you', ...categories.map(([name]) => name), 'Free events', 'Today', 'This weekend']
-
-export default function AppHeader({ query = '', onQueryChange, category = '', onCategoryChange, date = '', onDateChange, price = '', onPriceChange, onLogout, showCategories = true, showSearch = true }) {
+export default function AppHeader({ query = '', onQueryChange, category = '', onCategoryChange, categoryOptions = [], date = '', onDateChange, price = '', onPriceChange, onLogout, showCategories = true, showSearch = true }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const menuRef = useRef(null)
@@ -82,6 +79,6 @@ export default function AppHeader({ query = '', onQueryChange, category = '', on
         </> : <><Link className="nav-login" to={`/login?next=${encodeURIComponent(window.location.pathname)}`}>Login</Link><Link className="nav-register" to="/register">Register</Link></>}
       </div>
     </div>
-    {showCategories && <nav className="header-categories" aria-label="Event categories">{quickCategories.map(label => <button type="button" key={label} className={active === label ? 'active' : ''} aria-pressed={active === label} onClick={() => choose(label)}>{label}</button>)}</nav>}
+    {showCategories && <nav className="header-categories" aria-label="Event categories">{['For you', ...categoryOptions, 'Free events', 'Today', 'This weekend'].map(label => <button type="button" key={label} className={active === label ? 'active' : ''} aria-pressed={active === label} onClick={() => choose(label)}>{label}</button>)}</nav>}
   </header>
 }

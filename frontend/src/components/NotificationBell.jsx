@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authApi } from '../models/authApi'
-import { useToast } from './ToastProvider'
+import { useToast } from './useToast'
 import '../styles/notificationBell.css'
 
 const apiRoot = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/accounts/').replace(/accounts\/?$/, '')
