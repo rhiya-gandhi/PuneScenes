@@ -12,6 +12,8 @@ It helps people explore local events, allows event hosts to submit and manage ev
 - Search and filter events by category, area, date, and price.
 - Open event details and visit registration links.
 - Save events and set reminders.
+- Plan a multi-day itinerary around personal availability and event categories.
+- Review event conflicts, save the schedule, and receive event reminders.
 - Receive browser notifications when Firebase is configured.
 - Create accounts and manage sessions securely.
 
@@ -62,7 +64,7 @@ Punescenes/
     ├── src/
     │   ├── components/       # Shared UI components
     │   ├── controllers/      # Authentication provider
-    │   ├── data/             # Preview event data
+    │   ├── data/             # Shared application data
     │   ├── models/           # API and Firebase helpers
     │   ├── styles/           # Dashboard styles
     │   └── views/            # Pages and role dashboards
@@ -96,12 +98,17 @@ pip install -r requirements.txt
 Create `backend/.env` from `backend/.env.example`:
 
 ```env
+DJANGO_SECRET_KEY=replace-with-a-long-random-secret
+DJANGO_DEBUG=True
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 FIREBASE_PROJECT_ID=
 FIREBASE_ADMIN_CREDENTIALS=
 PUBLIC_APP_URL=http://localhost:5173
 ```
 
-Firebase values are optional. The rest of the application works without them.
+Firebase values are optional. The rest of the application works without them. For deployment, set `DJANGO_DEBUG=False`, use a newly generated `DJANGO_SECRET_KEY`, and set `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and `CSRF_TRUSTED_ORIGINS` to the deployment domains.
+For local development, set `DJANGO_DEBUG=True` in `backend/.env` so Django serves uploaded media files.
 
 Apply database migrations:
 
@@ -232,6 +239,7 @@ python manage.py send_due_reminders
 | Admin support view | `http://127.0.0.1:8000/api/admin/support/` |
 | Push devices | `http://127.0.0.1:8000/api/push-devices/` |
 | Notifications inbox | `http://127.0.0.1:8000/api/notifications/` |
+| Viewer itinerary categories, planning, and saved itinerary | `http://127.0.0.1:8000/api/viewer/itinerary/` |
 
 ### Manually verify browser push notifications
 
@@ -271,6 +279,8 @@ npm run preview
 - The backend uses SQLite by default.
 - Email is currently delivered to the console through Django's local email backend.
 - Host support requests are stored and can be viewed by Admin. Email delivery is not configured.
-- The home page may show sample events if the live API has no approved events or cannot be reached during development.
+- Event discovery uses approved database events only. An empty database shows an empty state.
+- Plan My Day and My Itinerary are available to Viewer accounts and store itineraries in Django.
+- SQLite and local media storage are configured for development. Configure a managed database and durable media storage before deployment.
 - Access tokens, refresh tokens, and Firebase settings should be kept private.
 - Use production-ready secret management, HTTPS, a managed database, and environment-specific Django settings before deployment.
