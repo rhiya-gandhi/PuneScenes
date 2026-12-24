@@ -68,7 +68,9 @@ export default function AppHeader({ query = '', onQueryChange, category = '', on
             </button>
             {menuOpen && <div className="profile-menu-panel"><span className="profile-menu-email">{user.email}</span>
             {user.role === 'viewer' ? (
+            <><Link onClick={() => setMenuOpen(false)} to="/plan-my-day">Plan My Day</Link><Link onClick={() => setMenuOpen(false)} to="/my-itinerary">My Itinerary</Link>
             <Link onClick={() => setMenuOpen(false)} to="/dashboard/viewer">My Account</Link>
+            </>
             ) : (
             <Link onClick={() => setMenuOpen(false)} to={`/dashboard/${user.role}`}>
             {user.role === 'admin' ? 'Admin Dashboard' : 'Host Dashboard'}

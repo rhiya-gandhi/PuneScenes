@@ -6,6 +6,7 @@ import RegisterPage from './views/RegisterPage'
 import DashboardPage from './views/DashboardPage'
 import HomePage from './views/HomePage'
 import EventDetailsPage from './views/EventDetailsPage'
+import ItineraryPage from './views/ItineraryPage'
 import { registerPushNotifications } from './models/firebaseMessaging'
 import { useToast } from './components/ToastProvider'
 import './App.css'
@@ -38,6 +39,8 @@ export default function App() {
     <Route path="/" element={<HomePage />} />
     <Route path="/events" element={<HomePage explore />} />
     <Route path="/events/:eventId" element={<EventDetailsPage />} />
+    <Route path="/plan-my-day" element={<ProtectedRoute><ItineraryPage /></ProtectedRoute>} />
+    <Route path="/my-itinerary" element={<ProtectedRoute><ItineraryPage showSaved /></ProtectedRoute>} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
     <Route path="/dashboard/:role?" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
