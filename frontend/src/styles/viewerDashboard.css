@@ -5,3 +5,21 @@
 .dashboard-card-viewer .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
 .dashboard-card-viewer .detail-item{min-width:0;padding:18px;border-color:#f0eae5;border-radius:10px;background:#fffdfa}
 @media(max-width:500px){.dashboard-card-viewer .detail-grid{grid-template-columns:1fr}}
+.saved-events-section{margin-top:34px}
+.saved-events-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:16px}
+.saved-events-heading h2{margin:6px 0 0;font:800 22px Manrope,'Segoe UI',sans-serif;letter-spacing:-.6px}
+.saved-events-heading>a,.saved-event-details{color:#e96411;font-size:12px;font-weight:700;text-decoration:none}
+.saved-events-list{display:grid;gap:13px}
+.saved-event-card{display:flex;align-items:center;gap:16px;padding:13px;border:1px solid #eeeae6;border-radius:11px;background:#fff}
+.saved-event-poster{display:grid;flex:none;place-items:center;width:108px;min-height:104px;border-radius:8px;background:#fff1e5 center/cover;color:#c44c07;font-size:12px;font-weight:750;text-decoration:none}
+.saved-event-info{flex:1;min-width:0}
+.saved-event-category{color:#e76d1a;font-size:9px;font-weight:750;letter-spacing:.65px;text-transform:uppercase}
+.saved-event-info h3{margin:5px 0;font-size:15px}
+.saved-event-info h3 a{color:#292b30;text-decoration:none}
+.saved-event-info p{margin:4px 0;color:#6d7076;font-size:11px}
+.saved-event-details{display:inline-block;margin-top:6px}
+.saved-event-unlike{flex:none;padding:9px 12px;border:1px solid #f2dfd0;border-radius:8px;color:#a8430a;background:#fffaf6;font-size:11px;font-weight:700;cursor:pointer}
+.saved-event-unlike:hover:not(:disabled){border-color:#f7b17d;background:#fff3e9}
+.saved-event-unlike:disabled{opacity:.6;cursor:wait}
+.saved-events-message{padding:18px;border:1px dashed #e7ddd4;border-radius:10px;color:#777;font-size:13px;line-height:1.6}
+@media(max-width:600px){.saved-event-card{align-items:flex-start;flex-wrap:wrap}.saved-event-poster{width:78px;min-height:78px}.saved-event-info{min-width:calc(100% - 110px)}.saved-event-unlike{margin-left:94px}}

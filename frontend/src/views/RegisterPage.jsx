@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 import PasswordField from '../components/PasswordField'
-import { useAuth } from '../controllers/AuthProvider'
+import { useAuth } from '../controllers/useAuth'
 import { getApiError } from '../models/authApi'
 import {
   getPasswordChecks,
@@ -292,7 +292,7 @@ export default function RegisterPage() {
             Log in
           </Link>
         </p>
-  `1qq22`      </div>
+        </div>
     </AuthLayout>
   )
 }

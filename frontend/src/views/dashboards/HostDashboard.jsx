@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { authApi, getApiError } from '../../models/authApi'
-import { useToast } from '../../components/ToastProvider'
+import { useToast } from '../../components/useToast'
 import '../../styles/hostDashboard.css'
 
 const apiRoot = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/accounts/').replace(/accounts\/$/, '')

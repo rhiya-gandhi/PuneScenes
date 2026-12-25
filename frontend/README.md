@@ -1,16 +1,22 @@
-# React + Vite
+# Pune Scenes frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The frontend is a React 19 application built with Vite. It reads published event data from the Django API and uses JWT authentication for Viewer, Host, and Admin workflows.
 
-Currently, two official plugins are available:
+## Local development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```powershell
+npm install
+npm run dev
+```
 
-## React Compiler
+The default API is `http://127.0.0.1:8000/api/`. Set `VITE_API_BASE_URL` in `.env` when the backend runs elsewhere. Optional Firebase browser settings are documented in `.env.example`; backend service-account credentials must never be placed in this file.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Checks
 
-## Expanding the Oxlint configuration
+```powershell
+npm run lint
+npm run build
+npm run preview
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Production builds use real API data. When the API has no approved events, event discovery displays an empty state instead of sample events.

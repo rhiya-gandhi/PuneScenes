@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { demoEvents } from '../data/demoEvents'
-import { useAuth } from '../controllers/AuthProvider'
-import { useToast } from '../components/ToastProvider'
+import { useAuth } from '../controllers/useAuth'
+import { useToast } from '../components/useToast'
 import { authStorage } from '../models/authStorage'
 import '../styles/eventActions.css'
 
@@ -14,17 +13,15 @@ const toLocalInput=value=>{const date=new Date(value);date.setMinutes(date.getMi
 export default function EventDetailsPage() {
   const {eventId}=useParams()
   const {user}=useAuth(),navigate=useNavigate(),notify=useToast()
-  const demo=demoEvents.find(item=>String(item.id)===eventId)
-  const [event,setEvent]=useState(demo||null),[loading,setLoading]=useState(!demo),[missing,setMissing]=useState(false)
+  const [event,setEvent]=useState(null),[loading,setLoading]=useState(true),[missing,setMissing]=useState(false)
   const [liked,setLiked]=useState(false),[remindAt,setRemindAt]=useState(''),[saving,setSaving]=useState(false)
   const [now,setNow]=useState(()=>Date.now())
   useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),60000);return()=>window.clearInterval(timer)},[])
   useEffect(()=>{
-    if(demo)return
     let active=true
     axios.get(`${apiRoot}/events/${eventId}/`).then(({data})=>{if(active)setEvent(normalize(data))}).catch(()=>{if(active)setMissing(true)}).finally(()=>{if(active)setLoading(false)})
     return()=>{active=false}
-  },[eventId,demo])
+  },[eventId])
   useEffect(()=>{
     if(!event?.isLive||user?.role!=='viewer')return
     let active=true
@@ -48,6 +45,6 @@ export default function EventDetailsPage() {
   if(loading)return <main className="detail-missing"><p>Loading event details…</p></main>
   if(missing||!event)return <main className="detail-missing"><Link to="/">← Back to Pune Scenes</Link><h1>We couldn’t find that event.</h1><p>It may have been removed or is no longer available.</p><Link className="callout-button" to="/events">Explore events</Link></main>
   const when=new Date(event.date)
-  return <div className="discover-page"><header className="discover-nav"><Link className="discover-brand" to="/"><span className="brand-mark">P</span><span>Pune <b>Scenes</b></span></Link><Link className="nav-login" to="/events">← Explore events</Link></header><main className="event-detail"><div className="detail-poster" style={{backgroundImage:`url("${event.image}")`}}></div><article className="detail-copy"><span className="section-kicker">{event.category}</span><h1>{event.title}</h1><p className="detail-description">{event.description}</p><div className="detail-facts"><div><small>DATE & TIME</small><b>{when.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})} · {when.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</b></div><div><small>VENUE</small><b>{event.venue}</b><span>{event.area}, Pune</span></div><div><small>PRICE</small><b>{event.price?`₹${event.price}`:'Free'}</b></div></div>{event.registration_url&&<a className="callout-button" href={event.registration_url} target="_blank" rel="noreferrer">Registration details ↗</a>}{event.isLive&&(!user||user.role==='viewer')&&<section className="viewer-event-actions"><button className="callout-button" onClick={()=>saveInteraction({liked:!liked})} disabled={saving}>{liked?'♥ Saved':'♡ Save event'}</button><label>Remind me at<input aria-label="Reminder date and time" type="datetime-local" value={remindAt} min={toLocalInput(now)} max={toLocalInput(new Date(new Date(event.date).getTime()-60000))} onChange={e=>setRemindAt(e.target.value)}/></label><div><button className="quiet-button" disabled={!remindAt||saving} onClick={()=>saveInteraction({liked:true,remind_at:new Date(remindAt).toISOString()})}>Set reminder</button>{remindAt&&<button className="quiet-button" disabled={saving} onClick={()=>saveInteraction({remind_at:null})}>Clear</button>}</div></section>}{!event.registration_url&&<p className="demo-disclaimer">{demo?'Sample event for preview purposes. Event details and availability are illustrative.':'Contact the event host for registration details.'}</p>}</article></main><footer className="discover-footer"><Link className="discover-brand" to="/"><span className="brand-mark">P</span><span>Pune <b>Scenes</b></span></Link><span>Find your people. Find your Pune.</span></footer></div>
+  return <div className="discover-page"><header className="discover-nav"><Link className="discover-brand" to="/"><span className="brand-mark">P</span><span>Pune <b>Scenes</b></span></Link><Link className="nav-login" to="/events">← Explore events</Link></header><main className="event-detail"><div className="detail-poster" style={event.image?{backgroundImage:`url("${event.image}")`}:undefined}></div><article className="detail-copy"><span className="section-kicker">{event.category}</span><h1>{event.title}</h1><p className="detail-description">{event.description}</p><div className="detail-facts"><div><small>DATE & TIME</small><b>{when.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Kolkata'})} · {when.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})}</b></div><div><small>VENUE</small><b>{event.venue}</b><span>{event.area}, Pune</span></div><div><small>PRICE</small><b>{event.price?`₹${event.price}`:'Free'}</b></div></div>{event.registration_url&&<a className="callout-button" href={event.registration_url} target="_blank" rel="noreferrer">Registration details ↗</a>}{event.isLive&&(!user||user.role==='viewer')&&<section className="viewer-event-actions"><button className="callout-button" onClick={()=>saveInteraction({liked:!liked})} disabled={saving}>{liked?'♥ Saved':'♡ Save event'}</button><label>Remind me at<input aria-label="Reminder date and time" type="datetime-local" value={remindAt} min={toLocalInput(now)} max={toLocalInput(new Date(new Date(event.date).getTime()-60000))} onChange={e=>setRemindAt(e.target.value)}/></label><div><button className="quiet-button" disabled={!remindAt||saving} onClick={()=>saveInteraction({liked:true,remind_at:new Date(remindAt).toISOString()})}>Set reminder</button>{remindAt&&<button className="quiet-button" onClick={()=>saveInteraction({remind_at:null})} disabled={saving}>Clear</button>}</div></section>}{!event.registration_url&&<p className="demo-disclaimer">Contact the event host for registration details.</p>}</article></main><footer className="discover-footer"><Link className="discover-brand" to="/"><span className="brand-mark">P</span><span>Pune <b>Scenes</b></span></Link><span>Find your people. Find your Pune.</span></footer></div>
 }
 

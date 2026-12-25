@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 import PasswordField from '../components/PasswordField'
-import { useToast } from '../components/ToastProvider'
-import { useAuth } from '../controllers/AuthProvider'
+import { useToast } from '../components/useToast'
+import { useAuth } from '../controllers/useAuth'
 import { getApiError } from '../models/authApi'
 import { validateEmail } from '../models/formValidation'
 
@@ -59,13 +59,14 @@ export default function LoginPage() {
       )
 
       const requested = searchParams.get('next')
+      const roleWorkspace = user.role === 'viewer' ? '/' : `/dashboard/${user.role}`
+      // The home page uses `next=/` on its login link. Keep that default from
+      // sending hosts and admins back to the public screen after signing in.
+      const destination = requested?.startsWith('/') && requested !== '/'
+        ? requested
+        : roleWorkspace
 
-      navigate(
-        requested?.startsWith('/')
-          ? requested
-          : (user.role === 'viewer' ? '/' : `/dashboard/${user.role}`),
-        { replace: true }
-      )
+      navigate(destination, { replace: true })
 
     } catch (requestError) {
       const message = getApiError(requestError)
