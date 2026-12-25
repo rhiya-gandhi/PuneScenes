@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import Event, EventLike, EventReminder, ItineraryEvent, UserItinerary, Notification, PushDevice, SupportRequest
 from .permissions import IsAdminRole, IsHost
-from .serializers import EventSerializer, NotificationSerializer, PublicEventSerializer, ReviewSerializer, SupportRequestSerializer
+from .serializers import EventSerializer, NotificationSerializer, PublicEventSerializer, ReviewSerializer, SupportReplySerializer, SupportRequestSerializer
 from .push import notify_role, notify_user
 
 logger = logging.getLogger(__name__)
@@ -392,3 +392,31 @@ class AdminSupportViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = (IsAuthenticated, IsAdminRole)
     queryset = SupportRequest.objects.all().select_related('host', 'event')
     pagination_class = DashboardPagination
+
+    def get_queryset(self):
+        return super().get_queryset().filter(admin_reply='').exclude(status=SupportRequest.Status.RESOLVED)
+
+    @action(detail=True, methods=['post'])
+    def dismiss(self, request, pk=None):
+        support_request = self.get_object()
+        support_request.status = SupportRequest.Status.RESOLVED
+        support_request.save(update_fields=['status'])
+        return Response(SupportRequestSerializer(support_request, context={'request': request}).data)
+
+    @action(detail=True, methods=['post'])
+    def reply(self, request, pk=None):
+        support_request = self.get_object()
+        serializer = SupportReplySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        support_request.admin_reply = serializer.validated_data['reply']
+        support_request.replied_at = timezone.now()
+        if support_request.status == SupportRequest.Status.OPEN:
+            support_request.status = SupportRequest.Status.IN_PROGRESS
+        support_request.save(update_fields=['admin_reply', 'replied_at', 'status'])
+        notify_user(
+            support_request.host,
+            'Admin replied to your support request',
+            f'{support_request.subject}: {support_request.admin_reply[:240]}',
+            '/dashboard/host?panel=help',
+        )
+        return Response(SupportRequestSerializer(support_request, context={'request': request}).data)
