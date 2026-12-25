@@ -70,8 +70,8 @@ class ReviewSerializer(serializers.Serializer):
 class SupportRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = SupportRequest
-        fields = ('id', 'event', 'subject', 'message', 'admin_reply', 'replied_at', 'status', 'created_at')
-        read_only_fields = ('id', 'admin_reply', 'replied_at', 'status', 'created_at')
+        fields = ('id', 'event', 'subject', 'message', 'admin_reply', 'replied_at', 'reply_viewed_at', 'status', 'created_at')
+        read_only_fields = ('id', 'admin_reply', 'replied_at', 'reply_viewed_at', 'status', 'created_at')
 
     def validate_event(self, value):
         if value and value.host_id != self.context['request'].user.id:

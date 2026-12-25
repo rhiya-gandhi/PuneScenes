@@ -58,6 +58,7 @@ class SupportRequest(models.Model):
     message = models.TextField(max_length=5000)
     admin_reply = models.TextField(blank=True)
     replied_at = models.DateTimeField(null=True, blank=True)
+    reply_viewed_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.OPEN)
     created_at = models.DateTimeField(auto_now_add=True)
 

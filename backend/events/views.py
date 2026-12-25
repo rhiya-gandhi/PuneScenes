@@ -101,6 +101,16 @@ class SupportRequestViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(host=self.request.user)
 
+    @action(detail=True, methods=['post'], url_path='mark-reply-viewed')
+    def mark_reply_viewed(self, request, pk=None):
+        support_request = self.get_object()
+        if not support_request.admin_reply:
+            raise ValidationError({'reply': 'This request does not have an Admin reply yet.'})
+        if support_request.reply_viewed_at is None:
+            support_request.reply_viewed_at = timezone.now()
+            support_request.save(update_fields=['reply_viewed_at'])
+        return Response(SupportRequestSerializer(support_request, context={'request': request}).data)
+
 
 class AdminReviewViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = EventSerializer
@@ -410,9 +420,10 @@ class AdminSupportViewSet(viewsets.ReadOnlyModelViewSet):
         serializer.is_valid(raise_exception=True)
         support_request.admin_reply = serializer.validated_data['reply']
         support_request.replied_at = timezone.now()
+        support_request.reply_viewed_at = None
         if support_request.status == SupportRequest.Status.OPEN:
             support_request.status = SupportRequest.Status.IN_PROGRESS
-        support_request.save(update_fields=['admin_reply', 'replied_at', 'status'])
+        support_request.save(update_fields=['admin_reply', 'replied_at', 'reply_viewed_at', 'status'])
         notify_user(
             support_request.host,
             'Admin replied to your support request',
