@@ -70,12 +70,21 @@ class ReviewSerializer(serializers.Serializer):
 class SupportRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = SupportRequest
-        fields = ('id', 'event', 'subject', 'message', 'status', 'created_at')
-        read_only_fields = ('id', 'status', 'created_at')
+        fields = ('id', 'event', 'subject', 'message', 'admin_reply', 'replied_at', 'status', 'created_at')
+        read_only_fields = ('id', 'admin_reply', 'replied_at', 'status', 'created_at')
 
     def validate_event(self, value):
         if value and value.host_id != self.context['request'].user.id:
             raise serializers.ValidationError('Choose one of your own events.')
+        return value
+
+
+class SupportReplySerializer(serializers.Serializer):
+    reply = serializers.CharField(max_length=5000, trim_whitespace=True)
+
+    def validate_reply(self, value):
+        if not value:
+            raise serializers.ValidationError('Write a reply before sending it.')
         return value
 
 

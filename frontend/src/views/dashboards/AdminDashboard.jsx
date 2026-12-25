@@ -21,10 +21,13 @@ export default function AdminDashboard({ user }) {
   const [events, setEvents] = useState([])
   const [requests, setRequests] = useState([])
   const [remarks, setRemarks] = useState({})
+  const [replyDrafts, setReplyDrafts] = useState({})
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(true)
   const [reviewingId, setReviewingId] = useState(null)
+  const [replyingId, setReplyingId] = useState(null)
+  const [dismissingId, setDismissingId] = useState(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -74,6 +77,40 @@ export default function AdminDashboard({ user }) {
       return false
     } finally {
       setReviewingId(null)
+    }
+  }
+
+  async function replyToSupport(id, event) {
+    event.preventDefault()
+    const reply = (replyDrafts[id] || '').trim()
+    if (!reply) return
+    setError('')
+    setMessage('')
+    setReplyingId(id)
+    try {
+      await adminApi.post(`${apiRoot}admin/support/${id}/reply/`, { reply })
+      setReplyDrafts((current) => ({ ...current, [id]: '' }))
+      setMessage('Reply sent to the host.')
+      await load()
+    } catch (requestError) {
+      setError(getApiError(requestError))
+    } finally {
+      setReplyingId(null)
+    }
+  }
+
+  async function dismissSupport(id) {
+    setError('')
+    setMessage('')
+    setDismissingId(id)
+    try {
+      await adminApi.post(`${apiRoot}admin/support/${id}/dismiss/`)
+      setMessage('Request closed without a reply.')
+      await load()
+    } catch (requestError) {
+      setError(getApiError(requestError))
+    } finally {
+      setDismissingId(null)
     }
   }
 
@@ -152,7 +189,17 @@ export default function AdminDashboard({ user }) {
             onBack={() => setSearchParams({})}
           />
         )}
-        {currentPage === 'support' && <SupportRequestsPage requests={requests} />}
+        {currentPage === 'support' && (
+          <SupportRequestsPage
+            requests={requests}
+            replyDrafts={replyDrafts}
+            setReplyDrafts={setReplyDrafts}
+            onReply={replyToSupport}
+            replyingId={replyingId}
+            onDismiss={dismissSupport}
+            dismissingId={dismissingId}
+          />
+        )}
       </section>
     </div>
   )
