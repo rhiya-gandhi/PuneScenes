@@ -274,6 +274,28 @@ npm run build
 npm run preview
 ```
 
+## Testing and Continuous Integration
+
+Backend tests use Django's test runner and a temporary test database. From the project root:
+
+```powershell
+cd backend
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test
+```
+
+Frontend tests use Vitest and React Testing Library. From the project root:
+
+```powershell
+cd frontend
+npm ci
+npm test
+npm run build
+```
+
+The GitHub Actions workflow at `.github/workflows/ci.yml` runs frontend tests and a production build, plus Django system checks, migration consistency checks, and backend tests. It runs on pushes to `main` or feature branches and on pull requests targeting `main`. Open the repository's **Actions** tab on GitHub to view each run and its logs. CI uses SQLite and empty Firebase settings; tests do not send real push notifications.
+
 ## Current development notes
 
 - The backend uses SQLite by default.

@@ -38,6 +38,14 @@ class AuthenticationApiTests(APITestCase):
         self.assertTrue(ViewerProfile.objects.filter(user=user).exists())
         self.assertFalse(HostProfile.objects.filter(user=user).exists())
 
+    def test_duplicate_email_registration_is_rejected(self):
+        first = self.client.post(self.register_url, self.registration_data(), format='json')
+        duplicate = self.client.post(self.register_url, self.registration_data(), format='json')
+
+        self.assertEqual(first.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(duplicate.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(User.objects.filter(email='asha@example.com').count(), 1)
+
     def test_host_registration_requires_organization_and_creates_profile(self):
         missing_org = self.client.post(
             self.register_url,
@@ -76,6 +84,15 @@ class AuthenticationApiTests(APITestCase):
             current_user.data['profile']['organization_name'],
             'Pune Arts Collective',
         )
+
+    def test_login_rejects_invalid_credentials(self):
+        response = self.client.post(
+            self.login_url,
+            {'email': 'missing@example.com', 'password': PASSWORD},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_public_registration_cannot_create_admin(self):
         response = self.client.post(
