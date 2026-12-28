@@ -40,8 +40,8 @@ export default function App() {
     <Route path="/" element={<HomePage />} />
     <Route path="/events" element={<HomePage explore />} />
     <Route path="/events/:eventId" element={<EventDetailsPage />} />
-    <Route path="/plan-my-day" element={<ProtectedRoute roles={['viewer', 'host']}><ItineraryPage /></ProtectedRoute>} />
-    <Route path="/my-itinerary" element={<ProtectedRoute roles={['viewer', 'host']}><ItineraryPage showSaved /></ProtectedRoute>} />
+    <Route path="/plan-my-day" element={<ProtectedRoute roles={['viewer', 'host', 'admin']}><ItineraryPage /></ProtectedRoute>} />
+    <Route path="/my-itinerary" element={<ProtectedRoute roles={['viewer', 'host', 'admin']}><ItineraryPage showSaved /></ProtectedRoute>} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
     <Route path="/dashboard/:role?" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
