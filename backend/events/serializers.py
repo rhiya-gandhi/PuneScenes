@@ -7,6 +7,7 @@ from .models import Event, Notification, SupportRequest
 
 
 class EventSerializer(serializers.ModelSerializer):
+    ends_at = serializers.DateTimeField(required=True, allow_null=False)
     host_name = serializers.SerializerMethodField()
     can_edit = serializers.SerializerMethodField()
 
@@ -27,7 +28,9 @@ class EventSerializer(serializers.ModelSerializer):
         ends_at = attrs.get('ends_at', getattr(self.instance, 'ends_at', None))
         if starts_at and starts_at <= timezone.now():
             raise serializers.ValidationError({'starts_at': 'Event start must be in the future.'})
-        if starts_at and ends_at and ends_at <= starts_at:
+        if not ends_at:
+            raise serializers.ValidationError({'ends_at': 'Add an end date and time for this event.'})
+        if starts_at and ends_at <= starts_at:
             raise serializers.ValidationError({'ends_at': 'End time must be after start time.'})
         poster = attrs.get('poster')
         if poster and poster.size > 5 * 1024 * 1024:
