@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 import PasswordField from '../components/PasswordField'
+import GoogleSignInButton from '../components/GoogleSignInButton'
+import GoogleRegistrationChoice from '../components/GoogleRegistrationChoice'
 import { useAuth } from '../controllers/useAuth'
 import { getApiError } from '../models/authApi'
 import {
@@ -24,12 +26,39 @@ const initialForm = {
 }
 
 export default function RegisterPage() {
-  const { register } = useAuth()
+  const { register, googleLogin, completeGoogleRegistration } = useAuth()
   const navigate = useNavigate()
 
   const [form, setForm] = useState(initialForm)
   const [fieldErrors, setFieldErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const [pendingGoogle, setPendingGoogle] = useState(null)
+
+  async function handleGoogleLogin(idToken) {
+    setSubmitting(true)
+    try {
+      const user = await googleLogin(idToken)
+      if (user.registration_required) {
+        setPendingGoogle({ idToken, identity: user })
+        return
+      }
+      navigate(user.role === 'viewer' ? '/' : `/dashboard/${user.role}`, { replace: true })
+    } catch (requestError) {
+      throw new Error(getApiError(requestError))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function finishGoogleRegistration(registration) {
+    try {
+      const user = await completeGoogleRegistration(pendingGoogle.idToken, registration)
+      navigate(user.role === 'viewer' ? '/' : `/dashboard/${user.role}`, { replace: true })
+    } catch (requestError) {
+      throw new Error(getApiError(requestError))
+    }
+  }
 
   function update(field) {
     return (event) => {
@@ -154,7 +183,22 @@ export default function RegisterPage() {
           Join Pune Scenes as a local or an event host.
         </p>
 
-        <form className="form-stack" onSubmit={handleSubmit} noValidate>
+        {error && <div className="form-error" role="alert">{error}</div>}
+        {!pendingGoogle && <GoogleSignInButton
+          onGoogleLogin={handleGoogleLogin}
+          disabled={submitting}
+          onError={setError}
+        />}
+        {pendingGoogle && (
+          <GoogleRegistrationChoice
+            identity={pendingGoogle.identity}
+            onComplete={finishGoogleRegistration}
+            disabled={submitting}
+          />
+        )}
+        {!pendingGoogle && <div className="auth-divider"><span>OR</span></div>}
+
+        <form className="form-stack" onSubmit={handleSubmit} noValidate hidden={Boolean(pendingGoogle)}>
           <div className="form-row">
             <div className="field">
               <label htmlFor="first_name">First name</label>
@@ -286,7 +330,7 @@ export default function RegisterPage() {
           </button>
         </form>
 
-        <p className="auth-foot">
+        <p className="auth-foot" hidden={Boolean(pendingGoogle)}>
           Already have an account?{' '}
           <Link className="text-link" to="/login">
             Log in

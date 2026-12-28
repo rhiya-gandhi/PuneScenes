@@ -3,13 +3,15 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 import PasswordField from '../components/PasswordField'
+import GoogleSignInButton from '../components/GoogleSignInButton'
+import GoogleRegistrationChoice from '../components/GoogleRegistrationChoice'
 import { useToast } from '../components/useToast'
 import { useAuth } from '../controllers/useAuth'
 import { getApiError } from '../models/authApi'
 import { validateEmail } from '../models/formValidation'
 
 export default function LoginPage() {
-  const { login } = useAuth()
+  const { login, googleLogin, completeGoogleRegistration } = useAuth()
   const notify = useToast()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -19,6 +21,36 @@ export default function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [pendingGoogle, setPendingGoogle] = useState(null)
+
+  async function handleGoogleLogin(idToken) {
+    setSubmitting(true)
+    try {
+      const user = await googleLogin(idToken)
+      if (user.registration_required) {
+        setPendingGoogle({ idToken, identity: user })
+        return
+      }
+      notify(`Logged in successfully. Welcome, ${user.first_name || user.email}!`, 'success')
+      const requested = searchParams.get('next')
+      const roleWorkspace = user.role === 'viewer' ? '/' : `/dashboard/${user.role}`
+      navigate(requested?.startsWith('/') && requested !== '/' ? requested : roleWorkspace, { replace: true })
+    } catch (requestError) {
+      throw new Error(getApiError(requestError))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function finishGoogleRegistration(registration) {
+    try {
+      const user = await completeGoogleRegistration(pendingGoogle.idToken, registration)
+      const roleWorkspace = user.role === 'viewer' ? '/' : `/dashboard/${user.role}`
+      navigate(roleWorkspace, { replace: true })
+    } catch (requestError) {
+      throw new Error(getApiError(requestError))
+    }
+  }
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -92,10 +124,25 @@ export default function LoginPage() {
           </div>
         )}
 
+        {!pendingGoogle && <GoogleSignInButton
+          onGoogleLogin={handleGoogleLogin}
+          disabled={submitting}
+          onError={(message) => { setError(message); if (message) notify(message, 'error') }}
+        />}
+        {pendingGoogle && (
+          <GoogleRegistrationChoice
+            identity={pendingGoogle.identity}
+            onComplete={finishGoogleRegistration}
+            disabled={submitting}
+          />
+        )}
+        {!pendingGoogle && <div className="auth-divider"><span>OR</span></div>}
+
         <form
           className="form-stack"
           onSubmit={handleSubmit}
           noValidate
+          hidden={Boolean(pendingGoogle)}
         >
           <div className="field">
             <label htmlFor="email">Email address</label>
@@ -169,7 +216,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="auth-foot">
+        <p className="auth-foot" hidden={Boolean(pendingGoogle)}>
           New to Pune Scenes?{' '}
           <Link className="text-link" to="/register">
             Create an account

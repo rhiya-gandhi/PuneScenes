@@ -112,6 +112,9 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
+    'DEFAULT_THROTTLE_RATES': {
+        'google_auth': '10/minute',
+    },
 }
 
 SIMPLE_JWT = {

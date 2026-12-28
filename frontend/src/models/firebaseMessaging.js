@@ -1,30 +1,11 @@
-import { getApp, getApps, initializeApp } from 'firebase/app'
 import { deleteToken, getMessaging, getToken, isSupported, onMessage } from 'firebase/messaging'
 import { authStorage } from './authStorage'
+import { firebaseConfig, getFirebaseApp } from './firebaseApp'
 
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-}
 const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY
 const apiRoot = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/accounts/').replace(/accounts\/?$/, '')
 const permissionAttemptKey = 'pune-scenes.notification-permission-requested'
-let firebaseApp
 let messagingInitialization
-
-function getFirebaseApp() {
-  if (!Object.values(firebaseConfig).every(Boolean) || !vapidKey) {
-    throw new Error('Firebase web configuration or VAPID key is missing.')
-  }
-  if (!firebaseApp) {
-    firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig)
-  }
-  return firebaseApp
-}
 
 async function registerToken(token) {
   const accessToken = authStorage.getAccess()
@@ -47,6 +28,7 @@ async function serviceWorkerRegistration() {
 }
 
 async function initializePushMessaging() {
+  if (!vapidKey) throw new Error('Firebase VAPID key is missing.')
   if (!('Notification' in window) || !('serviceWorker' in navigator)) {
     console.info('Push notifications are not supported by this browser.')
     return null
