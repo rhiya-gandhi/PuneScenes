@@ -137,3 +137,81 @@
 .host-quick-link:hover { border-color: #ea580c; background: #ea580c; }
 @media (min-width: 901px) { .dashboard-page .dashboard-content-host, .dashboard-page .dashboard-content-admin, .dashboard-page .dashboard-content-viewer { width: calc(100% - 24px); max-width: none; padding-top: 28px; } .dashboard-card-host { padding: clamp(20px, 2vw, 30px); } }
 @media (max-width: 760px) { .nav-auth { margin-left: 0; } }
+
+/* Homepage discovery navbar color treatment */
+.app-header { color: #25313b; background: #fffaf5; border-bottom-color: #f0dfd1; box-shadow: 0 4px 15px #62381612; }
+.app-header .location-pill { color: #53616c; border-left-color: #ead9ca; }
+.app-header .nav-search { color: #596874; background: #fff; border-color: #eadfd5; }
+.app-header .nav-search:focus-within { border-color: #ef9a62; box-shadow: 0 0 0 3px #f9731617; }
+.app-header .search-icon-button { color: #c9530c; }
+.app-header .nav-login { color: #35424c; }
+.app-header .nav-login:hover { color: #c9530c; }
+.app-header .nav-register { color: #fff; background: #ed6815; }
+.app-header .nav-register:hover { background: #d9570c; }
+.app-header .profile-avatar { color: #aa470d; background: #fff0e3; border-color: #ef9a62; }
+.app-header .profile-menu-panel { background: #fffdfa; border-color: #ecddcf; }
+.app-header .profile-menu-email { color: #75808a; }
+.app-header .profile-menu-panel a,.app-header .profile-menu-panel button { color: #35424c; background: #fffdfa; }
+.app-header .profile-menu-panel a:hover,.app-header .profile-menu-panel button:hover { color: #b94b0b; background: #fff0e4; }
+.app-header .header-categories { background: #fff5eb; }
+.app-header .header-categories button { color: #65707a; }
+.app-header .header-categories button:hover,.app-header .header-categories button.active { color: #b94b0b; }
+.app-header .header-categories button.active:after { background: #ed6815; }
+
+/* Navbar interaction states */
+.app-header .nav-login,
+.app-header .nav-register,
+.app-header .search-icon-button,
+.app-header .profile-avatar,
+.app-header .profile-menu-panel a,
+.app-header .profile-menu-panel button,
+.app-header .header-categories button {
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.app-header .nav-register:hover { box-shadow: 0 5px 14px #d9570c38; }
+.app-header .nav-register:active,
+.app-header .search-icon-button:active,
+.app-header .profile-avatar:active { transform: scale(.96); }
+.app-header .search-icon-button:hover { border-radius: 7px; background: #fff0e4; }
+.app-header .profile-avatar:hover { background: #ffe8d5; border-color: #df7131; }
+.app-header .header-categories button { border-radius: 6px; }
+.app-header .header-categories button:hover { background: #ffecdc; }
+.app-header .header-categories button.active { background: #ffecdc; }
+.app-header :is(a, button, input):focus-visible { outline: 2px solid #d95b13; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .app-header :is(a, button) { transition: none; }
+}
+
+/* Navbar search bar appearance */
+.app-header .nav-search {
+  height: 48px;
+  gap: 12px;
+  padding: 0 8px 0 16px;
+  border-radius: 13px;
+  background: #fffdfa;
+  border-color: #e8d8c9;
+  box-shadow: 0 2px 7px #56351a0a;
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.app-header .nav-search:hover {
+  border-color: #e6b18e;
+  box-shadow: 0 4px 12px #56351a12;
+}
+.app-header .nav-search:focus-within {
+  border-color: #e77a3b;
+  background: #fff;
+  box-shadow: 0 0 0 3px #f973161c, 0 5px 14px #56351a10;
+}
+.app-header .nav-search input { color: #26323c; }
+.app-header .nav-search input::placeholder { color: #87909a; opacity: 1; }
+.app-header .nav-search .search-icon-button {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: #bd4b0a;
+  background: #fff0e4;
+}
+.app-header .nav-search .search-icon-button:hover { color: #9f3d08; background: #ffe4cf; }
+.app-header .nav-search .search-icon-button:active { background: #fbd5b8; }
