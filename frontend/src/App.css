@@ -28,6 +28,11 @@
 .primary-button:hover:not(:disabled) { background: var(--orange-dark); transform: translateY(-1px); }
 .primary-button:disabled { opacity: .65; cursor: wait; }
 .auth-foot { margin: 22px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
+.google-button { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 21px; border: 1px solid #d9dde3; border-radius: 10px; color: #252a31; background: #fff; font: 650 14px Manrope, sans-serif; cursor: pointer; transition: background .15s, border-color .15s; }
+.google-button:hover:not(:disabled) { border-color: #b7bec8; background: #fafafa; }
+.google-button:disabled { opacity: .65; cursor: wait; }
+.auth-divider { display: flex; align-items: center; gap: 13px; margin: 18px 0; color: #9298a0; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+.auth-divider::before, .auth-divider::after { height: 1px; flex: 1; background: #eceef1; content: ''; }
 .text-link { color: var(--orange-dark); font-weight: 700; text-decoration: none; }
 .text-link:hover { text-decoration: underline; }
 .form-error { padding: 11px 12px; border: 1px solid #fecaca; border-radius: 9px; color: #b91c1c; background: #fef2f2; font-size: 13px; line-height: 1.5; }

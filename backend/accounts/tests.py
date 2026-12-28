@@ -1,6 +1,8 @@
 from django.contrib.auth import get_user_model
+from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
+from unittest.mock import patch
 
 from .models import HostProfile, ViewerProfile
 
@@ -15,6 +17,51 @@ class AuthenticationApiTests(APITestCase):
     refresh_url = '/api/accounts/token/refresh/'
     me_url = '/api/accounts/me/'
     logout_url = '/api/accounts/logout/'
+    google_url = '/api/accounts/google/'
+
+    @override_settings(FIREBASE_PROJECT_ID='punescenes-test')
+    @patch('accounts.google_authentication._firebase_app', return_value=object())
+    @patch('firebase_admin.auth.verify_id_token')
+    def test_google_sign_in_creates_viewer_and_returns_existing_jwt_pair(self, verify, _app):
+        verify.return_value = {
+            'firebase': {'sign_in_provider': 'google.com'},
+            'email': 'google@example.com', 'email_verified': True,
+            'name': 'Gauri Patil', 'uid': 'firebase-google-uid',
+        }
+        response = self.client.post(self.google_url, {'id_token': 'signed-firebase-token'}, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn('access', response.data)
+        self.assertIn('refresh', response.data)
+        user = User.objects.get(email='google@example.com')
+        self.assertEqual(user.role, User.Role.VIEWER)
+        self.assertTrue(ViewerProfile.objects.filter(user=user).exists())
+        verify.assert_called_once_with('signed-firebase-token', app=_app.return_value, check_revoked=True)
+
+    @override_settings(FIREBASE_PROJECT_ID='punescenes-test')
+    @patch('accounts.google_authentication._firebase_app', return_value=object())
+    @patch('firebase_admin.auth.verify_id_token')
+    def test_google_sign_in_preserves_existing_host_role(self, verify, _app):
+        host = User.objects.create_user(email='host@example.com', password=PASSWORD, role=User.Role.HOST)
+        HostProfile.objects.create(user=host, organization_name='Pune Arts')
+        verify.return_value = {
+            'firebase': {'sign_in_provider': 'google.com'},
+            'email': host.email, 'email_verified': True, 'uid': 'host-google-uid',
+        }
+
+        response = self.client.post(self.google_url, {'id_token': 'signed-firebase-token'}, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(User.objects.get(pk=host.pk).role, User.Role.HOST)
+        self.assertEqual(User.objects.filter(email__iexact=host.email).count(), 1)
+
+    @override_settings(FIREBASE_PROJECT_ID='punescenes-test')
+    @patch('accounts.google_authentication._firebase_app', return_value=object())
+    @patch('firebase_admin.auth.verify_id_token', side_effect=ValueError('invalid'))
+    def test_google_sign_in_rejects_invalid_firebase_token(self, _verify, _app):
+        response = self.client.post(self.google_url, {'id_token': 'invalid'}, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def registration_data(self, **overrides):
         data = {

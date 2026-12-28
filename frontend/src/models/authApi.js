@@ -59,6 +59,11 @@ export const authService = {
     authStorage.save(data)
     return data
   },
+  async googleLogin(idToken) {
+    const { data } = await authApi.post('google/', { id_token: idToken })
+    authStorage.save(data)
+    return data
+  },
   async currentUser() {
     const { data } = await authApi.get('me/')
     return data

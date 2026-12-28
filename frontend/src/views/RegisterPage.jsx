@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 import PasswordField from '../components/PasswordField'
+import GoogleSignInButton from '../components/GoogleSignInButton'
 import { useAuth } from '../controllers/useAuth'
 import { getApiError } from '../models/authApi'
 import {
@@ -24,12 +25,25 @@ const initialForm = {
 }
 
 export default function RegisterPage() {
-  const { register } = useAuth()
+  const { register, googleLogin } = useAuth()
   const navigate = useNavigate()
 
   const [form, setForm] = useState(initialForm)
   const [fieldErrors, setFieldErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+
+  async function handleGoogleLogin(idToken) {
+    setSubmitting(true)
+    try {
+      const user = await googleLogin(idToken)
+      navigate(user.role === 'viewer' ? '/' : `/dashboard/${user.role}`, { replace: true })
+    } catch (requestError) {
+      throw new Error(getApiError(requestError))
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   function update(field) {
     return (event) => {
@@ -153,6 +167,14 @@ export default function RegisterPage() {
         <p className="auth-intro">
           Join Pune Scenes as a local or an event host.
         </p>
+
+        {error && <div className="form-error" role="alert">{error}</div>}
+        <GoogleSignInButton
+          onGoogleLogin={handleGoogleLogin}
+          disabled={submitting}
+          onError={setError}
+        />
+        <div className="auth-divider"><span>OR</span></div>
 
         <form className="form-stack" onSubmit={handleSubmit} noValidate>
           <div className="form-row">
