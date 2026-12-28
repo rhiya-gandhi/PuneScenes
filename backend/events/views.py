@@ -312,8 +312,8 @@ class ItineraryView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def _viewer(self, request):
-        if request.user.role != 'viewer':
-            raise PermissionDenied('Itineraries are available to Viewer accounts.')
+        if request.user.role not in ('viewer', 'host'):
+            raise PermissionDenied('Itineraries are available to Viewer and Host accounts.')
 
     def get(self, request):
         self._viewer(request)
@@ -382,7 +382,7 @@ class ItineraryCategoriesView(APIView):
 class ItineraryPlanView(APIView):
     permission_classes = (IsAuthenticated,)
     def post(self, request):
-        if request.user.role != 'viewer': raise PermissionDenied('Planning is available to Viewer accounts.')
+        if request.user.role not in ('viewer', 'host'): raise PermissionDenied('Planning is available to Viewer and Host accounts.')
         start, end, availability, categories, _ = validate_itinerary_payload({**request.data, 'event_ids': []})
         qs = Event.objects.filter(status=Event.Status.APPROVED, starts_at__gt=timezone.now(), starts_at__date__gte=start, starts_at__date__lte=end, ends_at__isnull=False)
         if categories: qs = qs.filter(category__in=categories)
