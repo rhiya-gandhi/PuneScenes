@@ -11,6 +11,21 @@
 - Refined only the navbar search bar's spacing, surface, border, and interaction feedback without changing search behavior.
   - Modified: `frontend/src/App.css`
   - Progress tracking: `UI_PROGRESS.md`
+- Applied a deep indigo, violet, coral, and mint palette to the homepage hero background and visual accents. Kept content and layout unchanged.
+  - Modified: `frontend/src/App.css`
+  - Progress tracking: `UI_PROGRESS.md`
+- Refined only homepage hero typography, text spacing, and visual hierarchy while preserving wording and layout.
+  - Modified: `frontend/src/App.css`
+  - Progress tracking: `UI_PROGRESS.md`
+- Improved only the homepage hero image frame, shadow, and hover effect without changing its source or layout.
+  - Modified: `frontend/src/App.css`
+  - Progress tracking: `UI_PROGRESS.md`
+- Polished only homepage event category, price, sort, and date filter controls with consistent borders, surfaces, focus, and hover styling.
+  - Modified: `frontend/src/App.css`
+  - Progress tracking: `UI_PROGRESS.md`
+- Updated only the homepage Plan My Day / Plan a Weekend callout background and button appearance.
+  - Modified: `frontend/src/App.css`
+  - Progress tracking: `UI_PROGRESS.md`
 
 ## Pending
 
