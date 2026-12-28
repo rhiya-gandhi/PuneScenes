@@ -26,7 +26,21 @@
 - Updated only the homepage Plan My Day / Plan a Weekend callout background and button appearance.
   - Modified: `frontend/src/App.css`
   - Progress tracking: `UI_PROGRESS.md`
+- Refreshed only the login page visuals with the shared indigo and violet palette; authentication logic is unchanged.
+  - Modified: `frontend/src/components/AuthLayout.jsx`, `frontend/src/App.css`
+  - Progress tracking: `UI_PROGRESS.md`
+- Restored the login page's original styling at the user's request; authentication logic remains unchanged.
+  - Modified: `frontend/src/App.css`, `frontend/src/components/AuthLayout.jsx`
+  - Progress tracking: `UI_PROGRESS.md`
 
 ## Pending
 
 - Waiting for the next specific UI task.
+
+## Latest task verification
+
+- Improved date/time and venue readability in event cards.
+- Files changed: `frontend/src/App.css`, `UI_PROGRESS.md`.
+- Manual check: open the homepage and `/events` at desktop and mobile widths; confirm date/time and venue details are easier to read in featured cards and event strips.
+- Softened event card metadata colors to warm taupe tones so they sit gently on the card background.
+- Changed the landing page hero headline accent from violet to soft peach per user clarification.
