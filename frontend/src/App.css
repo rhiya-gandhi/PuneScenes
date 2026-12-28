@@ -33,6 +33,19 @@
 .google-button:disabled { opacity: .65; cursor: wait; }
 .auth-divider { display: flex; align-items: center; gap: 13px; margin: 18px 0; color: #9298a0; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
 .auth-divider::before, .auth-divider::after { height: 1px; flex: 1; background: #eceef1; content: ''; }
+.google-registration { margin-top: 18px; padding: 18px; border: 1px solid #f0e7df; border-radius: 12px; background: #fffaf6; }
+.google-verified { margin: 0 0 14px; color: #68707a; font-size: 12px; overflow-wrap: anywhere; }
+.google-registration h3 { margin: 0 0 14px; font-size: 15px; }
+.google-role-options { display: grid; gap: 10px; }
+.google-role-button { display: grid; gap: 5px; width: 100%; padding: 13px; border: 1px solid #e7e2dc; border-radius: 9px; color: #30343a; background: white; text-align: left; cursor: pointer; }
+.google-role-button:hover:not(:disabled) { border-color: #f3a46f; background: #fffdfa; }
+.google-role-button span { color: #777e86; font-size: 12px; }
+.google-role-button:disabled { opacity: .65; cursor: wait; }
+.google-host-details { display: grid; gap: 10px; }
+.google-host-details label { font-size: 13px; font-weight: 650; }
+.google-host-details input { min-height: 44px; padding: 0 12px; border: 1px solid #dfe2e7; border-radius: 8px; font: inherit; }
+.google-host-details .primary-button { margin-top: 3px; }
+.google-back-button { padding: 7px; border: 0; color: #9a4b1c; background: transparent; font: inherit; font-size: 12px; cursor: pointer; }
 .text-link { color: var(--orange-dark); font-weight: 700; text-decoration: none; }
 .text-link:hover { text-decoration: underline; }
 .form-error { padding: 11px 12px; border: 1px solid #fecaca; border-radius: 9px; color: #b91c1c; background: #fef2f2; font-size: 13px; line-height: 1.5; }

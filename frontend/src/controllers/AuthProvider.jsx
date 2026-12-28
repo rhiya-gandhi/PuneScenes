@@ -37,7 +37,14 @@ export function AuthProvider({ children }) {
       return current
     },
     async googleLogin(idToken) {
-      await authService.googleLogin(idToken)
+      const result = await authService.googleLogin(idToken)
+      if (result.registration_required) return result
+      const current = await authService.currentUser()
+      setUser(current)
+      return current
+    },
+    async completeGoogleRegistration(idToken, registration) {
+      await authService.googleLogin(idToken, registration)
       const current = await authService.currentUser()
       setUser(current)
       return current

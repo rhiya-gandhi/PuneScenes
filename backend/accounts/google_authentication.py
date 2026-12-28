@@ -3,7 +3,6 @@
 import logging
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 
 from events.push import _firebase_app
@@ -11,7 +10,7 @@ from events.push import _firebase_app
 logger = logging.getLogger(__name__)
 
 
-def authenticate_firebase_google_token(id_token):
+def verify_firebase_google_token(id_token):
     """Verify a Google Firebase ID token before using any of its identity claims."""
     if not settings.FIREBASE_PROJECT_ID:
         raise RuntimeError('Firebase project ID is not configured.')
@@ -33,28 +32,45 @@ def authenticate_firebase_google_token(id_token):
     if provider != 'google.com' or not email or not firebase_uid or claims.get('email_verified') is not True:
         raise ValueError('Use a verified Google account to sign in.')
 
-    User = get_user_model()
+    name_claim = claims.get('name')
+    name = name_claim.strip() if isinstance(name_claim, str) else ''
+    first_name, _, last_name = name.partition(' ')
+    return {
+        'email': email,
+        'firebase_uid': firebase_uid,
+        'first_name': first_name[:150],
+        'last_name': last_name[:150],
+    }
+
+
+def complete_google_registration(identity, role, organization_name=''):
+    """Create a new Google account with the role explicitly selected by the user."""
+    from .models import HostProfile, User, ViewerProfile
+
+    if role not in (User.Role.VIEWER, User.Role.HOST):
+        raise ValueError('Choose Viewer or Host.')
+    organization_name = organization_name.strip()
+    if role == User.Role.HOST and not organization_name:
+        raise ValueError('Organization name is required for Host accounts.')
+
     try:
         with transaction.atomic():
-            # A Google provider token with Firebase's verified-email claim proves
-            # control of this email, so an existing email account can keep its role.
-            user = User.objects.filter(email__iexact=email).first()
+            user = User.objects.filter(email__iexact=identity['email']).first()
             if user is None:
-                name_claim = claims.get('name')
-                name = name_claim.strip() if isinstance(name_claim, str) else ''
-                first_name, _, last_name = name.partition(' ')
                 user = User.objects.create_user(
-                    email=email,
+                    email=identity['email'],
                     password=None,
-                    first_name=first_name[:150],
-                    last_name=last_name[:150],
-                    role=User.Role.VIEWER,
+                    first_name=identity['first_name'],
+                    last_name=identity['last_name'],
+                    role=role,
                 )
-                from .models import ViewerProfile
-                ViewerProfile.objects.get_or_create(user=user)
+                if role == User.Role.VIEWER:
+                    ViewerProfile.objects.create(user=user)
+                else:
+                    HostProfile.objects.create(user=user, organization_name=organization_name)
     except IntegrityError:
         # A concurrent first sign-in may have created this verified email.
-        user = User.objects.filter(email__iexact=email).first()
+        user = User.objects.filter(email__iexact=identity['email']).first()
         if user is None:
             raise
     return user

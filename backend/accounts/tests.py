@@ -30,13 +30,55 @@ class AuthenticationApiTests(APITestCase):
         }
         response = self.client.post(self.google_url, {'id_token': 'signed-firebase-token'}, format='json')
 
+        self.assertEqual(response.status_code, status.HTTP_202_ACCEPTED)
+        self.assertTrue(response.data['registration_required'])
+        self.assertFalse(User.objects.filter(email='google@example.com').exists())
+        response = self.client.post(
+            self.google_url,
+            {'id_token': 'signed-firebase-token', 'role': User.Role.VIEWER},
+            format='json',
+        )
+
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn('access', response.data)
         self.assertIn('refresh', response.data)
         user = User.objects.get(email='google@example.com')
         self.assertEqual(user.role, User.Role.VIEWER)
         self.assertTrue(ViewerProfile.objects.filter(user=user).exists())
-        verify.assert_called_once_with('signed-firebase-token', app=_app.return_value, check_revoked=True)
+        self.assertEqual(verify.call_count, 2)
+
+    @override_settings(FIREBASE_PROJECT_ID='punescenes-test')
+    @patch('accounts.google_authentication._firebase_app', return_value=object())
+    @patch('firebase_admin.auth.verify_id_token')
+    def test_new_google_host_is_created_after_organization_is_supplied(self, verify, _app):
+        verify.return_value = {
+            'firebase': {'sign_in_provider': 'google.com'},
+            'email': 'newhost@example.com', 'email_verified': True, 'uid': 'host-google-uid',
+        }
+        pending = self.client.post(self.google_url, {'id_token': 'signed-firebase-token'}, format='json')
+        missing_organization = self.client.post(
+            self.google_url,
+            {'id_token': 'signed-firebase-token', 'role': User.Role.HOST},
+            format='json',
+        )
+        self.assertEqual(pending.status_code, status.HTTP_202_ACCEPTED)
+        self.assertEqual(missing_organization.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(User.objects.filter(email='newhost@example.com').exists())
+
+        created = self.client.post(
+            self.google_url,
+            {
+                'id_token': 'signed-firebase-token',
+                'role': User.Role.HOST,
+                'organization_name': 'Pune Experiences',
+            },
+            format='json',
+        )
+        self.assertEqual(created.status_code, status.HTTP_200_OK)
+        host = User.objects.get(email='newhost@example.com')
+        self.assertEqual(host.role, User.Role.HOST)
+        self.assertEqual(host.host_profile.organization_name, 'Pune Experiences')
+        self.assertFalse(ViewerProfile.objects.filter(user=host).exists())
 
     @override_settings(FIREBASE_PROJECT_ID='punescenes-test')
     @patch('accounts.google_authentication._firebase_app', return_value=object())
