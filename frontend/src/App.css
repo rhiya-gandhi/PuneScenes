@@ -512,3 +512,46 @@ h1, h2, h3, h4, h5, h6 { font-weight: 600 !important; }
   .discover-card:hover, .hero-actions a:hover { transform: none; }
   .hero-cylinder { transition: none; }
 }
+/* Scenic artwork for the lower city callout */
+.city-callout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 76px);
+  min-height: clamp(390px, 32vw, 500px);
+  overflow: hidden;
+  padding: 56px max(8vw, 30px);
+}
+.city-callout-copy { position: relative; z-index: 1; max-width: 570px; }
+.city-callout-art {
+  align-self: stretch;
+  min-width: 0;
+  min-height: 280px;
+  display: grid;
+  place-items: center end;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 17%, #000 100%), linear-gradient(0deg, transparent 0%, #000 11%, #000 89%, transparent 100%);
+  mask-composite: intersect;
+}
+.city-callout-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: right center;
+}
+@media (max-width: 760px) {
+  .city-callout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    min-height: 0;
+    padding: 42px 24px 28px;
+  }
+  .city-callout-art {
+    width: 100%;
+    min-height: 0;
+    aspect-ratio: 1784 / 1181;
+    mask-image: linear-gradient(0deg, transparent 0%, #000 9%, #000 91%, transparent 100%);
+  }
+  .city-callout-art img { object-fit: contain; object-position: center; }
+}
