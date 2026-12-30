@@ -27,7 +27,6 @@ export default function AdminDashboard({ user }) {
   const [loading, setLoading] = useState(true)
   const [reviewingId, setReviewingId] = useState(null)
   const [replyingId, setReplyingId] = useState(null)
-  const [dismissingId, setDismissingId] = useState(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -96,21 +95,6 @@ export default function AdminDashboard({ user }) {
       setError(getApiError(requestError))
     } finally {
       setReplyingId(null)
-    }
-  }
-
-  async function dismissSupport(id) {
-    setError('')
-    setMessage('')
-    setDismissingId(id)
-    try {
-      await adminApi.post(`${apiRoot}admin/support/${id}/dismiss/`)
-      setMessage('Request closed without a reply.')
-      await load()
-    } catch (requestError) {
-      setError(getApiError(requestError))
-    } finally {
-      setDismissingId(null)
     }
   }
 
@@ -196,8 +180,6 @@ export default function AdminDashboard({ user }) {
             setReplyDrafts={setReplyDrafts}
             onReply={replyToSupport}
             replyingId={replyingId}
-            onDismiss={dismissSupport}
-            dismissingId={dismissingId}
           />
         )}
       </section>

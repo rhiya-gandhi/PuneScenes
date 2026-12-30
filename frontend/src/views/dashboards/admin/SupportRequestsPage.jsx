@@ -2,13 +2,13 @@ function formatDate(value) {
   return value ? new Date(value).toLocaleString() : '—'
 }
 
-export default function SupportRequestsPage({ requests, replyDrafts, setReplyDrafts, onReply, replyingId, onDismiss, dismissingId }) {
+export default function SupportRequestsPage({ requests, replyDrafts, setReplyDrafts, onReply, replyingId }) {
   return (
     <div className="admin-page-content">
       <div className="admin-page-intro">
         <div>
           <h3>Host support requests</h3>
-          <p>Reply to host requests or close ones that need no response.</p>
+          <p>Reply to host requests.</p>
         </div>
         <span className="admin-total">{requests.length} total</span>
       </div>
@@ -44,14 +44,6 @@ export default function SupportRequestsPage({ requests, replyDrafts, setReplyDra
                   />
                   <button className="admin-primary" type="submit" disabled={replyingId === request.id}>
                     {replyingId === request.id ? 'Sending…' : request.admin_reply ? 'Send new reply' : 'Send reply'}
-                  </button>
-                  <button
-                    className="admin-support-dismiss"
-                    type="button"
-                    onClick={() => onDismiss(request.id)}
-                    disabled={dismissingId === request.id || replyingId === request.id}
-                  >
-                    {dismissingId === request.id ? 'Closing…' : 'Close without reply'}
                   </button>
                 </form>
               </div>
