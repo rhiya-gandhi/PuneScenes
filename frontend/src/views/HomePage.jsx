@@ -109,7 +109,6 @@ export default function HomePage({ explore = false }) {
   const [currentTime, setCurrentTime] = useState(() => Date.now())
   const heroTouchStart = useRef(null)
   const [heroSlide, setHeroSlide] = useState(0)
-  const [heroPaused, setHeroPaused] = useState(false)
   const [heroParallax, setHeroParallax] = useState({ x: 0, y: 0 })
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const [mood, setMood] = useState('')
@@ -153,10 +152,10 @@ export default function HomePage({ explore = false }) {
   }, [user?.role, userId, notify])
 
   useEffect(() => {
-    if (explore || heroPaused || prefersReducedMotion) return undefined
+    if (explore || prefersReducedMotion) return undefined
     const timer = window.setInterval(() => setHeroSlide(current => (current + 1) % heroSlides.length), 5000)
     return () => window.clearInterval(timer)
-  }, [explore, heroPaused, prefersReducedMotion])
+  }, [explore, prefersReducedMotion])
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.vite/
+public/
+src/assets/
+**/generated/**
+**/*.generated.*
+package-lock.json
+*.min.*
