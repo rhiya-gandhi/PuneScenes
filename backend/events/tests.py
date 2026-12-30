@@ -73,6 +73,7 @@ class EventPushWorkflowTests(APITestCase):
             'description': 'An evening of local music.',
             'category': 'Music & Concerts',
             'starts_at': (timezone.now() + timedelta(days=7)).isoformat(),
+            'ends_at': (timezone.now() + timedelta(days=7, hours=2)).isoformat(),
             'venue': 'Koregaon Park',
             'area': 'Pune',
             'price': '499.00',

@@ -24,6 +24,7 @@ class HostEventApiTests(APITestCase):
             'description': 'A guided walk through local galleries.',
             'category': 'Exhibitions',
             'starts_at': (timezone.now() + timedelta(days=5)).isoformat(),
+            'ends_at': (timezone.now() + timedelta(days=5, hours=2)).isoformat(),
             'venue': 'Camp',
             'area': 'Pune',
             'price': '0',
