@@ -7,7 +7,7 @@
 @media(max-width:500px){.dashboard-card-viewer .detail-grid{grid-template-columns:1fr}}
 .saved-events-section{margin-top:34px}
 .saved-events-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:16px}
-.saved-events-heading h2{margin:6px 0 0;font:800 22px Manrope,'Segoe UI',sans-serif;letter-spacing:-.6px}
+.saved-events-heading h2{margin:6px 0 0;font:800 22px Space Grotesk,'Segoe UI',sans-serif;letter-spacing:-.6px}
 .saved-events-heading>a,.saved-event-details{color:#e96411;font-size:12px;font-weight:700;text-decoration:none}
 .saved-events-list{display:grid;gap:13px}
 .saved-event-card{display:flex;align-items:center;gap:16px;padding:13px;border:1px solid #eeeae6;border-radius:11px;background:#fff}
