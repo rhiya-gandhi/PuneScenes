@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../controllers/useAuth'
 import NotificationBell from './NotificationBell'
 
 export default function AppHeader({ query = '', onQueryChange, category = '', onCategoryChange, categoryOptions = [], date = '', onDateChange, price = '', onPriceChange, onLogout, showCategories = true, showSearch = true }) {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const menuRef = useRef(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [localQuery, setLocalQuery] = useState('')
@@ -77,6 +78,10 @@ export default function AppHeader({ query = '', onQueryChange, category = '', on
         </> : <><Link className="nav-login" to={`/login?next=${encodeURIComponent(window.location.pathname)}`}>Login</Link><Link className="nav-register" to="/register">Register</Link></>}
       </div>
     </div>
-    {showCategories && <nav className="header-categories" aria-label="Event categories">{['For you', ...categoryOptions, 'Free events', 'Today', 'This weekend'].map(label => <button type="button" key={label} className={active === label ? 'active' : ''} aria-pressed={active === label} onClick={() => choose(label)}>{label}</button>)}</nav>}
+    <nav className={`header-categories${!showCategories ? ' header-planning-only' : ''}`} aria-label={showCategories ? 'Event categories and planning' : 'Planning'}>
+      {showCategories && ['For you', ...categoryOptions, 'Free events', 'Today', 'This weekend'].map(label => <button type="button" key={label} className={active === label ? 'active' : ''} aria-pressed={active === label} onClick={() => choose(label)}>{label}</button>)}
+      <Link className={location.pathname === '/plan-my-day' ? 'active' : ''} aria-current={location.pathname === '/plan-my-day' ? 'page' : undefined} to="/plan-my-day">Plan My Day</Link>
+      <Link className={location.pathname === '/my-itinerary' ? 'active' : ''} aria-current={location.pathname === '/my-itinerary' ? 'page' : undefined} to="/my-itinerary">My Itinerary</Link>
+    </nav>
   </header>
 }
