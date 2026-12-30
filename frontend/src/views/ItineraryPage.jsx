@@ -57,7 +57,7 @@ function EventGroups({grouped, selected, onToggle, readOnly = false}) {
           return (
             <div className="itinerary-event-wrap" key={event.id}>
               {gap > 60000 && <p className="free-time">{localTime(previous.ends_at)} – {localTime(event.starts_at)} · Free time</p>}
-              <article className={`itinerary-event${isSelected ? ' chosen' : ''}`}>
+              <article className={`itinerary-event${isSelected ? ' chosen' : ''}${clashes.length ? ' has-conflict' : ''}`}>
                 <div className="itinerary-poster">{event.poster && <img src={event.poster} alt="" />}</div>
                 <div className="itinerary-event-copy">
                   <span className="saved-event-category">{event.category}</span>

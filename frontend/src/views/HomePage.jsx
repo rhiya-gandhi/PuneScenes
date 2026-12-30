@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { useAuth } from '../controllers/useAuth'
@@ -8,19 +8,41 @@ import { authApi, getApiError } from '../models/authApi'
 import { unregisterPushNotifications } from '../models/firebaseMessaging'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/').replace(/accounts\/?$/, '').replace(/\/$/, '')
-const normalizeEvent = event => ({ ...event, date: event.date || event.starts_at, image: event.image || event.poster || '', price: Number(event.price || 0), area: event.area || 'Pune' })
+const normalizeEvent = event => ({ ...event, date: event.date || event.starts_at, image: event.image || event.poster || '', price: Number(event.price || 0), area: event.area || '' })
 const money = price => price === 0 ? 'Free' : `₹${price}`
 const shortDate = value => new Date(value).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 const heroSlides = [
-  { kicker: 'PUNE, UNFILTERED', titleStart: 'Find your scene.', titleEnd: 'Explore Pune.', description: 'From indie gigs and art pop-ups to weekend markets and hands-on workshops, find out what’s happening around you.', src: '/images/hero/night-market.png', alt: 'A Pune night market lit by colorful lanterns' },
-  { kicker: 'PUNE IS CALLING', titleStart: 'Make plans.', titleEnd: 'Make it Pune.', description: 'Discover live shows, creative meetups, food festivals and hidden gems worth stepping out for.', src: '/images/hero/dj-night.png', alt: 'A DJ playing for a lively crowd' },
-  { kicker: 'EXPLORE THE CITY', titleStart: 'Less scrolling.', titleEnd: 'More exploring.', description: 'Your guide to events, experiences and everyday discoveries across Pune.', src: '/images/hero/pottery-workshop.png', alt: 'A pottery workshop shaping a clay vase' },
-  { kicker: 'ONE CITY. ENDLESS SCENES.', titleStart: 'Find your people.', titleEnd: 'Find your place.', description: 'Explore local events, creative communities and unique experiences happening across Pune.', src: '/images/hero/night-market.png', alt: 'People gathering at a colorful Pune night market' },
-  { kicker: 'WHAT’S ON IN PUNE', titleStart: 'Your next plan', titleEnd: 'starts here.', description: 'Big concerts, intimate gigs, pop-up markets and weekend adventures—all in one place.', src: '/images/hero/live-music.png', alt: 'A singer performing on stage' },
-  { kicker: 'THE PUNE EDIT', titleStart: 'A different way', titleEnd: 'to experience Pune.', description: 'A curated guide to the city’s most exciting events, creative spaces and local experiences.', src: '/images/hero/pottery-workshop.png', alt: 'A close look at a handmade pottery experience' },
+  { kicker: 'PUNE, UNFILTERED', titleStart: 'Find your scene.', titleEnd: 'Explore Pune.', description: 'From indie gigs and art pop-ups to weekend markets and hands-on workshops, find out what’s happening around you.', src: '/images/hero/night-market.png', alt: 'A Pune night market lit by colorful lanterns', objectPosition: '50% 56%' },
+  { kicker: 'PUNE IS CALLING', titleStart: 'Make plans.', titleEnd: 'Make it Pune.', description: 'Discover live shows, creative meetups, food festivals and hidden gems worth stepping out for.', src: '/images/hero/dj-night.png', alt: 'A DJ playing for a lively crowd', objectPosition: '50% 51%' },
+  { kicker: 'EXPLORE THE CITY', titleStart: 'Less scrolling.', titleEnd: 'More exploring.', description: 'Your guide to events, experiences and everyday discoveries across Pune.', src: '/images/hero/pottery-workshop.png', alt: 'A pottery workshop shaping a clay vase', objectPosition: '50% 55%' },
+  { kicker: 'ONE CITY. ENDLESS SCENES.', titleStart: 'Find your people.', titleEnd: 'Find your place.', description: 'Explore local events, creative communities and unique experiences happening across Pune.', src: '/images/hero/night-market.png', alt: 'People gathering at a colorful Pune night market', objectPosition: '50% 56%' },
+  { kicker: 'WHAT’S ON IN PUNE', titleStart: 'Your next plan', titleEnd: 'starts here.', description: 'Big concerts, intimate gigs, pop-up markets and weekend adventures—all in one place.', src: '/images/hero/live-music.png', alt: 'A singer performing on stage', objectPosition: '50% 53%' },
+  { kicker: 'THE PUNE EDIT', titleStart: 'A different way', titleEnd: 'to experience Pune.', description: 'A curated guide to the city’s most exciting events, creative spaces and local experiences.', src: '/images/hero/pottery-workshop.png', alt: 'A close look at a handmade pottery experience', objectPosition: '50% 55%' },
 ]
 
+const moods = [
+  { id: 'music', label: 'Live music', symbol: '♫', detail: 'Gigs, concerts and live sets' },
+  { id: 'creative', label: 'Creative workshops', symbol: '✳', detail: 'Make, learn and try something' },
+  { id: 'outdoors', label: 'Outdoors', symbol: '↟', detail: 'Fresh air and active plans' },
+  { id: 'new', label: 'Something new', symbol: '✦', detail: 'Discover a different scene' },
+]
+
+function moodMatches(event, mood) {
+  const text = `${event.category || ''} ${event.title || ''} ${event.description || ''}`.toLowerCase()
+  const groups = [
+    /music|concert|gig|live set|dj|band/,
+    /workshop|creative|art|craft|learn|class|pottery/,
+    /outdoor|trek|hike|camp|nature|walk|sport|cycling/,
+  ]
+  if (mood === 'music') return groups[0].test(text)
+  if (mood === 'creative') return groups[1].test(text)
+  if (mood === 'outdoors') return groups[2].test(text)
+  return !groups.some(pattern => pattern.test(text))
+}
+
 function EventCard({ event, saved, saving, onToggleSave }) {
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const previewId = `event-preview-${useId()}`
   return <article className="discover-card">
     <Link className="discover-image" to={`/events/${event.id}`} style={{ backgroundImage: `url("${event.image}")` }} aria-label={`View ${event.title}`}>
       {event.tag && <span className="event-tag">{event.tag}</span>}
@@ -30,9 +52,24 @@ function EventCard({ event, saved, saving, onToggleSave }) {
       <h3><Link to={`/events/${event.id}`}>{event.title}</Link></h3>
       <p className="card-date">{shortDate(event.date)} · {new Date(event.date).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</p>
       <p className="card-venue">{event.venue}{event.area ? ` · ${event.area}` : ''}</p>
-      <div className="card-footer"><span className="card-price">{money(event.price)}</span><button type="button" className={`save-event${saved ? ' is-saved' : ''}`} aria-pressed={saved} aria-label={saved ? `Remove ${event.title} from saved events` : `Save ${event.title}`} disabled={saving} onClick={() => onToggleSave(event)}>{saving ? 'Saving…' : saved ? '♥ Saved' : '♡ Save'}</button></div>
+      <div className="card-footer"><span className="card-price">{money(event.price)}</span><div className="card-actions"><button type="button" className="quick-preview-button" aria-expanded={previewOpen} aria-controls={previewId} onClick={() => setPreviewOpen(open => !open)}>{previewOpen ? 'Close preview' : 'Quick preview'}</button><button type="button" className={`save-event${saved ? ' is-saved' : ''}`} aria-pressed={saved} aria-label={saved ? `Remove ${event.title} from saved events` : `Save ${event.title}`} disabled={saving} onClick={() => onToggleSave(event)}>{saving ? 'Saving…' : saved ? '♥ Saved' : '♡ Save'}</button></div></div>
+      {previewOpen && <div className="event-card-preview" id={previewId}><p>{event.description || 'Event details are available on the event page.'}</p><Link to={`/events/${event.id}`}>View event details ↗</Link></div>}
     </div>
   </article>
+}
+
+function Reveal({ children, className = '' }) {
+  const ref = useRef(null)
+  const [visible, setVisible] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window))
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return undefined
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setVisible(true); observer.disconnect() }
+    }, { threshold: 0.08 })
+    if (ref.current) observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [])
+  return <div ref={ref} className={`section-reveal${className ? ` ${className}` : ''}`} data-visible={visible}>{children}</div>
 }
 
 function localDay(value) {
@@ -72,6 +109,10 @@ export default function HomePage({ explore = false }) {
   const [currentTime, setCurrentTime] = useState(() => Date.now())
   const heroTouchStart = useRef(null)
   const [heroSlide, setHeroSlide] = useState(0)
+  const [heroPaused, setHeroPaused] = useState(false)
+  const [heroParallax, setHeroParallax] = useState({ x: 0, y: 0 })
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [mood, setMood] = useState('')
   const userId = user?.id
 
   useEffect(() => {
@@ -112,10 +153,10 @@ export default function HomePage({ explore = false }) {
   }, [user?.role, userId, notify])
 
   useEffect(() => {
-    if (explore || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    if (explore || heroPaused || prefersReducedMotion) return undefined
     const timer = window.setInterval(() => setHeroSlide(current => (current + 1) % heroSlides.length), 5000)
     return () => window.clearInterval(timer)
-  }, [explore])
+  }, [explore, heroPaused, prefersReducedMotion])
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -123,14 +164,18 @@ export default function HomePage({ explore = false }) {
       && (!category || event.category === category)
       && (!area || String(event.area || '').toLowerCase().includes(area.toLowerCase()))
       && (!price || (price === 'free' ? Number(event.price) === 0 : Number(event.price) > 0))
+      && (!mood || moodMatches(event, mood))
       && (quickFilter !== 'free' || Number(event.price) === 0)
       && (quickFilter !== 'today' || localDay(event.date) === localDay(currentTime))
       && (quickFilter !== 'weekend' || isThisWeekend(event.date, new Date(currentTime)))
       && (!date || localDay(event.date) === date))
       .sort((a, b) => sort === 'price' ? Number(a.price) - Number(b.price) : sort === 'recent' ? new Date(b.created_at || b.date) - new Date(a.created_at || a.date) : new Date(a.date) - new Date(b.date))
-  }, [events, query, category, area, price, date, sort, quickFilter, currentTime])
+  }, [events, query, category, area, price, date, sort, quickFilter, currentTime, mood])
 
   const sections = [['Trending in Pune', visible.slice(0, 4)], ['This Weekend', visible.filter(event => Math.ceil((new Date(event.date) - currentTime) / 86400000) <= 7).slice(0, 4)], ['Free Events', visible.filter(event => Number(event.price) === 0).slice(0, 4)], ['Workshops & Learning', visible.filter(event => /workshop|learning/i.test(event.category)).slice(0, 4)], ['College Events', visible.filter(event => /college/i.test(event.category)).slice(0, 4)]]
+  const neighborhoods = [...new Set(events.map(event => event.area.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+  const neighborhoodPreview = area ? events.filter(event => event.area.toLowerCase().includes(area.toLowerCase())).slice(0, 3) : []
+  const tonightEvents = events.filter(event => localDay(event.date) === localDay(currentTime) && new Date(event.date).getTime() > currentTime && new Date(event.date).getHours() >= 17).sort((a, b) => new Date(a.date) - new Date(b.date)).slice(0, 3)
 
   function chooseCategory(value) { setCategory(value); navigate(`/events${value ? `?category=${encodeURIComponent(value)}` : ''}`, { replace: true }) }
   async function handleLogout() {
@@ -144,6 +189,11 @@ export default function HomePage({ explore = false }) {
     const distance = event.changedTouches[0].clientX - heroTouchStart.current
     if (Math.abs(distance) > 40) scrollHero(distance < 0 ? 1 : -1)
     heroTouchStart.current = null
+  }
+  function moveHeroParallax(event) {
+    if (prefersReducedMotion || event.pointerType !== 'mouse' || !window.matchMedia('(min-width: 761px)').matches) return
+    const bounds = event.currentTarget.getBoundingClientRect()
+    setHeroParallax({ x: ((event.clientX - bounds.left) / bounds.width - 0.5) * 7, y: ((event.clientY - bounds.top) / bounds.height - 0.5) * 7 })
   }
   function chooseQuickFilter(value) {
     setQuickFilter(current => current === value ? '' : value)
@@ -168,22 +218,33 @@ export default function HomePage({ explore = false }) {
     <AppHeader query={query} onQueryChange={setQuery} category={category} categoryOptions={[...new Set(events.map(event => event.category).filter(Boolean))].sort((a, b) => a.localeCompare(b))} onCategoryChange={chooseCategory} date={date} onDateChange={setDate} price={price} onPriceChange={setPrice} onLogout={handleLogout} />
     <main>
       {!explore && <section className="discovery-hero">
-        <div className="hero-text" key={heroSlide}>
-          <span className="hero-kicker">{heroSlides[heroSlide].kicker}</span>
-          <h1>{heroSlides[heroSlide].titleStart}<br /><em>{heroSlides[heroSlide].titleEnd}</em></h1>
-          <p>{heroSlides[heroSlide].description}</p>
-          <div className="hero-actions"><a className="hero-primary" href="#events">Explore events</a><Link className="hero-secondary" to="/plan-my-day">Plan My Day</Link></div>
-          <div className="hero-proof"><span>✦ Curated for Pune</span><span>◷ Your next plan is here</span></div>
+        <div className="hero-copy-stack">
+          {heroSlides.map((slide, index) => <div className={`hero-text${index === heroSlide ? ' is-active' : ''}`} key={`copy-${index}`} aria-hidden={index !== heroSlide} inert={index !== heroSlide}>
+            <span className="hero-kicker">{slide.kicker}</span>
+            <h1>{slide.titleStart}<br /><em>{slide.titleEnd}</em></h1>
+            <p>{slide.description}</p>
+            <div className="hero-actions"><a className="hero-primary" href="#events">Explore events</a><Link className="hero-secondary" to="/plan-my-day">Plan My Day</Link></div>
+            <div className="hero-proof"><span>✦ Curated for Pune</span><span>◷ Your next plan is here</span></div>
+          </div>)}
         </div>
-        <div className="hero-art">
+        <div className="hero-art" onPointerMove={moveHeroParallax} onPointerLeave={() => setHeroParallax({ x: 0, y: 0 })} style={{ transform: `translate3d(${heroParallax.x}px, ${heroParallax.y}px, 0)` }}>
           <div className="hero-photo hero-carousel" aria-label="Pune event highlights" onTouchStart={event => { heroTouchStart.current = event.touches[0].clientX }} onTouchEnd={finishHeroSwipe}>
-            <div className="hero-cylinder" style={{ transform: `rotateY(${-heroSlide * 60}deg)` }}>
-              {heroSlides.map((slide, index) => <div className="hero-slide" key={`${slide.src}-${index}`} aria-hidden={heroSlide !== index} style={{ transform: `rotateY(${index * 60}deg) translateZ(86.6cqw)`, '--hero-image': `url("${slide.src}")` }}><img src={slide.src} alt={slide.alt} /></div>)}
-            </div>
+            {heroSlides.map((slide, index) => <div className={`hero-slide${index === heroSlide ? ' is-active' : ''}`} key={`${slide.src}-${index}`} aria-hidden={heroSlide !== index}><img src={slide.src} alt={slide.alt} style={{ objectPosition: slide.objectPosition }} /></div>)}
           </div>
         </div>
       </section>}
-      <section className="events-area" id="events">
+      {!explore && <Reveal><section className="vibe-section" aria-labelledby="vibe-title">
+        <div className="vibe-heading"><div><span className="section-kicker">PICK YOUR PUNE</span><h2 id="vibe-title">What’s your vibe?</h2></div>{mood && <button type="button" className="vibe-reset" onClick={() => setMood('')}>Clear vibe</button>}</div>
+        <div className="vibe-options" role="group" aria-label="Filter events by mood">
+          {moods.map(option => <button type="button" key={option.id} className={`vibe-tile${mood === option.id ? ' active' : ''}`} aria-pressed={mood === option.id} onClick={() => setMood(current => current === option.id ? '' : option.id)}><span className="vibe-symbol" aria-hidden="true">{option.symbol}</span><span className="vibe-label">{option.label}</span><span className="vibe-detail">{option.detail}</span></button>)}
+        </div>
+      </section></Reveal>}
+      {!explore && <Reveal><section className="neighborhood-section" aria-labelledby="neighborhood-title">
+        <div className="neighborhood-heading"><div><span className="section-kicker">FIND YOUR CORNER</span><h2 id="neighborhood-title">Explore Pune by neighborhood</h2></div>{area && <button type="button" className="vibe-reset" onClick={() => setArea('')}>Clear area</button>}</div>
+        {neighborhoods.length ? <div className="neighborhood-options" role="group" aria-label="Choose a neighborhood">{neighborhoods.map(name => { const count = events.filter(event => event.area === name).length; return <button type="button" key={name} className={`neighborhood-chip${area === name ? ' active' : ''}`} aria-pressed={area === name} onClick={() => setArea(current => current === name ? '' : name)}>{name}<span>{count} {count === 1 ? 'event' : 'events'}</span></button> })}</div> : <p className="neighborhood-empty">Neighborhood information is not available for the current events yet.</p>}
+        {area && <div className="neighborhood-preview" aria-live="polite"><h3>In {area}</h3>{neighborhoodPreview.length ? <ul>{neighborhoodPreview.map(event => <li key={event.id}><Link to={`/events/${event.id}`}>{event.title}</Link><span>{shortDate(event.date)} · {event.venue}</span></li>)}</ul> : <p>No matching listings for this area yet.</p>}</div>}
+      </section></Reveal>}
+      <Reveal><section className="events-area" id="events">
         <div className="section-heading"><div><span className="section-kicker">A GOOD PLACE TO START</span><h2>{explore ? 'Explore events' : 'Events worth stepping out for'}</h2></div></div>
         {!explore && <div className="quick-filters" role="group" aria-label="Quick event filters">
           <button type="button" className={quickFilter === 'today' ? 'active' : ''} aria-pressed={quickFilter === 'today'} onClick={() => chooseQuickFilter('today')}>Today</button>
@@ -201,9 +262,10 @@ export default function HomePage({ explore = false }) {
           <div className="event-grid featured-grid">{visible.slice(0, 4).map(renderEvent)}</div>
           {sections.map(([title, items]) => items.length > 0 && <div className="event-strip" key={title}><div className="strip-heading"><h3>{title}</h3><Link to="/events">See all ↗</Link></div><div className="strip-grid">{items.map(event => <EventCard key={`${title}-${event.id}`} event={event} saved={user?.role === 'viewer' && savedOwner === user.id && savedIds.has(event.id)} saving={savingIds.has(event.id)} onToggleSave={toggleSave} />)}</div></div>)}
         </>}
-        {!loading && !visible.length && <div className="empty-events"><span>⌕</span><h3>{apiState === 'error' ? 'Events are temporarily unavailable' : events.length ? 'No events match those filters' : 'No events available yet'}</h3><p>{apiState === 'error' ? 'Please try again in a moment.' : events.length ? 'Try a different search or clear your filters to discover more in Pune.' : 'Approved events will appear here when hosts publish them.'}</p>{events.length > 0 && <button onClick={() => { setQuery(''); setCategory(''); setArea(''); setDate(''); setPrice(''); setQuickFilter('') }}>Clear filters</button>}</div>}
+        {!loading && !visible.length && <div className="empty-events"><span>⌕</span><h3>{apiState === 'error' ? 'Events are temporarily unavailable' : events.length ? 'No events match those filters' : 'No events available yet'}</h3><p>{apiState === 'error' ? 'Please try again in a moment.' : events.length ? 'Try a different vibe or clear your filters to discover more in Pune.' : 'Approved events will appear here when hosts publish them.'}</p>{events.length > 0 && <button onClick={() => { setQuery(''); setCategory(''); setArea(''); setDate(''); setPrice(''); setQuickFilter(''); setMood('') }}>Clear filters</button>}</div>}
         {loading && <p className="source-note">Loading published events…</p>}
-      </section>
+      </section></Reveal>
+      {!explore && <Reveal><section className="tonight-section" aria-labelledby="tonight-title"><div className="tonight-heading"><div><span className="section-kicker">MAKE TONIGHT COUNT</span><h2 id="tonight-title">Tonight in Pune</h2></div><Link to="/events">Explore all events ↗</Link></div>{tonightEvents.length ? <div className="tonight-list">{tonightEvents.map(event => <article key={event.id}><time>{new Date(event.date).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</time><div><h3><Link to={`/events/${event.id}`}>{event.title}</Link></h3><p>{event.venue}{event.area ? ` · ${event.area}` : ''}</p></div><span>{money(event.price)}</span></article>)}</div> : <p className="tonight-empty">No upcoming listings for tonight yet. Check the full event list for what’s coming up.</p>}</section></Reveal>}
       <section className="city-callout" id="about">
         <div className="city-callout-copy"><span className="section-kicker">MADE FOR THE CITY WE LOVE</span><h2>There’s always more<br />to Pune than you know.</h2><p>From a gig around the corner to a workshop you didn’t know you needed, find a reason to get out there.</p><div className="planning-links"><Link to="/plan-my-day">Plan My Day <span>↗</span></Link><Link to="/plan-my-day?plan=weekend">Plan a Weekend <span>↗</span></Link></div></div>
         <div className="city-callout-art"><img src="/images/pune-destination-landscape.avif" alt="Sunset over a green hill fort in the Sahyadris" /></div>
