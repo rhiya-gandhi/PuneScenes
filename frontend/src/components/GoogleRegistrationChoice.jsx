@@ -28,7 +28,7 @@ export default function GoogleRegistrationChoice({ identity, onComplete, disable
   return (
     <section className="google-registration" aria-labelledby="google-registration-title">
       <p className="google-verified">Google verified: <strong>{identity.email}</strong></p>
-      <h3 id="google-registration-title">How would you like to join Pune Scenes?</h3>
+      <h3 id="google-registration-title">How would you like to join PuneScene?</h3>
       {!role ? (
         <div className="google-role-options">
           <button type="button" className="google-role-button" disabled={disabled || saving} onClick={() => finishRegistration('viewer')}>
