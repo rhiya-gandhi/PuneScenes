@@ -10,6 +10,7 @@ import ItineraryPage from './views/ItineraryPage'
 import { registerPushNotifications } from './models/firebaseMessaging'
 import { useToast } from './components/useToast'
 import './App.css'
+import './styles/heritage.css'
 
 function ProtectedRoute({ children, roles }) {
   const { user, loading } = useAuth()

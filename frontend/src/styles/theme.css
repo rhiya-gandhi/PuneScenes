@@ -1,0 +1,21 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;800&display=swap');
+
+:root {
+  --bg: #f5ede1;
+  --card: #fffaf2;
+  --ink: #3d2b1f;
+  --muted: #7b6656;
+  --primary: #c8502d;
+  --primary-dark: #a13d20;
+  --stone: #8a6a4f;
+  --sky: #6fa3d8;
+  --line: #dccdb8;
+  --success: #4f7a4a;
+  --warning: #d99a2b;
+  --danger: #b3392b;
+  --ochre: #d9a441;
+  --orange: var(--primary);
+  --orange-dark: var(--primary-dark);
+  --paper: var(--card);
+  --canvas: var(--bg);
+}

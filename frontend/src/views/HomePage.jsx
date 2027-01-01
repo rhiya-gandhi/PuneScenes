@@ -44,7 +44,8 @@ function EventCard({ event, saved, saving, onToggleSave }) {
   const [previewOpen, setPreviewOpen] = useState(false)
   const previewId = `event-preview-${useId()}`
   return <article className="discover-card">
-    <Link className="discover-image" to={`/events/${event.id}`} style={{ backgroundImage: `url("${event.image}")` }} aria-label={`View ${event.title}`}>
+    <Link className="discover-image" to={`/events/${event.id}`} style={event.image ? { backgroundImage: `url("${event.image}")` } : undefined} aria-label={`View ${event.title}`}>
+      {!event.image && <span className="poster-fallback">{event.title}</span>}
       {event.tag && <span className="event-tag">{event.tag}</span>}
     </Link>
     <div className="discover-card-copy">
