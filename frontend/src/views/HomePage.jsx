@@ -243,7 +243,11 @@ export default function HomePage({ explore = false }) {
         {neighborhoods.length ? <div className="neighborhood-options" role="group" aria-label="Choose a neighborhood">{neighborhoods.map(name => { const count = events.filter(event => event.area === name).length; return <button type="button" key={name} className={`neighborhood-chip${area === name ? ' active' : ''}`} aria-pressed={area === name} onClick={() => setArea(current => current === name ? '' : name)}>{name}<span>{count} {count === 1 ? 'event' : 'events'}</span></button> })}</div> : <p className="neighborhood-empty">Neighborhood information is not available for the current events yet.</p>}
         {area && <div className="neighborhood-preview" aria-live="polite"><h3>In {area}</h3>{neighborhoodPreview.length ? <ul>{neighborhoodPreview.map(event => <li key={event.id}><Link to={`/events/${event.id}`}>{event.title}</Link><span>{shortDate(event.date)} · {event.venue}</span></li>)}</ul> : <p>No matching listings for this area yet.</p>}</div>}
       </section></Reveal>}
+      {!explore && <section className="city-callout" id="about">
+        <div className="city-callout-copy"><span className="section-kicker">MADE FOR THE CITY WE LOVE</span><h2>There’s always more<br />to Pune than you know.</h2><p>From a gig around the corner to a workshop you didn’t know you needed, find a reason to get out there.</p><div className="planning-links"><Link to="/plan-my-day">Plan My Day <span>↗</span></Link><Link to="/plan-my-day?plan=weekend">Plan a Weekend <span>↗</span></Link></div></div>
+        <div className="city-callout-art"><img src={puneImage('river').src} alt={puneImage('river').alt} loading="lazy" /></div>
+      </section>}
     </main>
-    <footer className="discover-footer"><img className="footer-skyline" src={puneImage('skyline').src} alt={puneImage('skyline').alt} loading="lazy" /><div className="footer-content"><Link className="discover-brand" to="/"><ClockBadge className="brand-clock" label="PuneScene home" /><span>PuneScene</span></Link><span>Find your people. Find your Pune.</span></div></footer>
+    <footer className="discover-footer"><img className="footer-skyline" src={puneImage('skyline').src} alt={puneImage('skyline').alt} loading="lazy" /><div className="footer-content"><Link className="discover-brand" to="/"><ClockBadge className="brand-clock" label="PuneScene home" /><span>PuneScene</span></Link><span>Find your people. Find your Pune.</span><a href="#about">About PuneScene</a></div></footer>
   </div>
 }

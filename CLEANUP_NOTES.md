@@ -6,7 +6,7 @@
 - Added data-driven image metadata and hero slide copy in `frontend/src/data/puneImages.js` and `frontend/src/data/heroSlides.js`; added reusable category icons, a clock loader badge, and a designed not-found page.
 - Applied supplied imagery to the homepage carousel, auth panels, dashboards, empty states, and footer. Event poster assets remain untouched; events without posters use a title fallback.
 - Standardized visible branding to “PuneScene” and updated the push notification worker fallback title.
-- Restored text-only event categories in the header and removed planner links from that row. The landing hero has “Explore events” and “Plan My Day” actions. Removed the unrequested place-card strip, “What’s your vibe?” section and its filter logic, “Tonight in Pune” block, and lower promotional planning callout. Moved the live-neighborhood filter below the event listings.
+- Restored text-only event categories in the header and removed planner links from that row. The landing hero has “Explore events” and “Plan My Day” actions. Removed the unrequested place-card strip, “What’s your vibe?” section and its filter logic, and “Tonight in Pune” block. The lower planning callout remains below the neighborhood filter with Plan My Day and Plan a Weekend actions.
 - Added reduced-motion handling for carousel and decorative motion. Existing routes, forms, API calls, auth flows, and event state/filter behavior are retained.
 
 ## Image placement
