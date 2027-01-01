@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProfileDetail from '../../components/ProfileDetail'
+import { puneImage } from '../../data/puneImages'
 import { authApi, getApiError } from '../../models/authApi'
 import '../../styles/viewerDashboard.css'
 
@@ -54,7 +55,7 @@ export default function ViewerDashboard({ user }) {
 
   return (
     <>
-      <h2>Your Pune Scenes account</h2>
+      <h2>Your PuneScene account</h2>
       <p>Manage your profile and revisit events you have saved.</p>
       <div className="detail-grid">
         <ProfileDetail label="Home area" value={user.profile?.home_area} />
@@ -83,7 +84,7 @@ export default function ViewerDashboard({ user }) {
                   aria-label={`View details for ${event.title}`}
                   style={event.poster ? { backgroundImage: `url("${event.poster}")` } : undefined}
                 >
-                  {!event.poster && <span aria-hidden="true">Pune Scenes</span>}
+                  {!event.poster && <span aria-hidden="true">PuneScene</span>}
                 </Link>
                 <div className="saved-event-info">
                   <span className="saved-event-category">{event.category}</span>
@@ -107,9 +108,7 @@ export default function ViewerDashboard({ user }) {
             ))}
           </div>
         ) : (
-          <p className="saved-events-message">
-            You haven’t saved any events yet. Explore events and tap “Save event” to add them here.
-          </p>
+          <div className="saved-events-empty"><img src={puneImage('river').src} alt={puneImage('river').alt} loading="lazy" /><p className="saved-events-message">You haven’t saved any events yet. Explore events and tap “Save event” to add them here.</p></div>
         )}
       </section>
     </>

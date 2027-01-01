@@ -7,14 +7,17 @@ import DashboardPage from './views/DashboardPage'
 import HomePage from './views/HomePage'
 import EventDetailsPage from './views/EventDetailsPage'
 import ItineraryPage from './views/ItineraryPage'
+import NotFoundPage from './views/NotFoundPage'
 import { registerPushNotifications } from './models/firebaseMessaging'
 import { useToast } from './components/useToast'
 import './App.css'
+import './styles/heritage.css'
+import ClockBadge from './components/theme/ClockBadge'
 
 function ProtectedRoute({ children, roles }) {
   const { user, loading } = useAuth()
   const location = useLocation()
-  if (loading) return <div className="page-loading">Loading Pune Scenes…</div>
+  if (loading) return <div className="page-loading"><ClockBadge label="Loading PuneScene" />Loading PuneScene…</div>
   if (user && (!roles || roles.includes(user.role))) return children
   if (user) return <Navigate to={`/dashboard/${user.role}`} replace />
   const next = `${location.pathname}${location.search}`
@@ -28,7 +31,7 @@ export default function App() {
     if(!user)return undefined
     let active=true,unsubscribe=()=>{}
     registerPushNotifications(payload=>{
-      const title=payload.notification?.title||payload.data?.title||'Pune Scenes'
+      const title=payload.notification?.title||payload.data?.title||'PuneScene'
       const body=payload.notification?.body||payload.data?.body||'You have a new update.'
       window.dispatchEvent(new Event('pune-scenes:notification'))
       notify(`${title}: ${body}`,'info')
@@ -45,6 +48,6 @@ export default function App() {
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
     <Route path="/dashboard/:role?" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-    <Route path="*" element={<Navigate to="/" replace />} />
+    <Route path="*" element={<NotFoundPage />} />
   </Routes>
 }

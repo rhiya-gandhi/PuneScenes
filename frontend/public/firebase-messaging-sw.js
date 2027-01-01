@@ -8,7 +8,7 @@ if(configParam){
   const messaging=firebase.messaging()
   messaging.onBackgroundMessage(payload=>{
     const data=payload.data||{}
-    const title=payload.notification?.title||data.title||'Pune Scenes'
+    const title=payload.notification?.title||data.title||'PuneScene'
     const options={body:payload.notification?.body||data.body||'',icon:'/favicon.svg',data}
     return self.registration.showNotification(title,options)
   })

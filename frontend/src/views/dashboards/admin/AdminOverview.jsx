@@ -17,7 +17,7 @@ export default function AdminOverview({ user, events, requests, onNavigate, onOp
       <section className="admin-welcome">
         <div>
           <h3>Good day, {firstName} 👋</h3>
-          <p>Here’s what needs your attention across Pune Scenes.</p>
+          <p>Here’s what needs your attention across PuneScene.</p>
         </div>
         <button className="admin-primary" type="button" onClick={() => onNavigate('events')}>
           Review pending events

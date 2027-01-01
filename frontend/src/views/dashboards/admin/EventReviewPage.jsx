@@ -1,3 +1,5 @@
+import CategoryIcon from '../../../components/CategoryIcon'
+
 function formatDate(value) {
   return value
     ? new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -44,7 +46,7 @@ function EventReviewDetail({ event, remarks, setRemarks, onReview, reviewingId, 
 
         <h4 className="admin-detail-event-title">{event.title}</h4>
         <p className="admin-submitted-by">
-          Submitted by <strong>{event.host_name || 'Pune Scenes Host'}</strong>
+          Submitted by <strong>{event.host_name || 'PuneScene Host'}</strong>
           {' · '}{formatDate(event.submitted_at)}
         </p>
 
@@ -183,9 +185,9 @@ export default function EventReviewPage({
                 <span className="admin-event-icon" aria-hidden="true">EVENT</span>
               )}
               <span className="admin-review-summary-copy">
-                <span className="admin-event-meta">{event.category} · {formatDateTime(event.starts_at)}</span>
+                <span className="admin-event-meta"><CategoryIcon category={event.category} />{event.category} · {formatDateTime(event.starts_at)}</span>
                 <strong>{event.title}</strong>
-                <small>Submitted by {event.host_name || 'Pune Scenes Host'} · {formatDate(event.submitted_at)}</small>
+                <small>Submitted by {event.host_name || 'PuneScene Host'} · {formatDate(event.submitted_at)}</small>
               </span>
               <span className="admin-status status-pending">Pending</span>
               <span className="admin-row-action">Open review →</span>

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authApi } from '../models/authApi'
 import { useToast } from './useToast'
+import { puneImage } from '../data/puneImages'
+import ClockBadge from './theme/ClockBadge'
 import '../styles/notificationBell.css'
 
 const apiRoot = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/accounts/').replace(/accounts\/?$/, '')
@@ -139,7 +141,7 @@ export default function NotificationBell() {
 
           {error && <p className="notification-error" role="alert">{error}</p>}
           {loading && notifications.length === 0 ? (
-            <p className="notification-empty">Loading notifications…</p>
+            <p className="notification-empty loading-clock"><ClockBadge label="Loading notifications" />Loading notifications…</p>
           ) : notifications.length ? (
             <ul className="notification-list">
               {notifications.map((notification) => (
@@ -162,7 +164,7 @@ export default function NotificationBell() {
               ))}
             </ul>
           ) : (
-            <p className="notification-empty">You don’t have any notifications yet.</p>
+            <div className="notification-empty notification-empty-illustrated"><img src={puneImage('river').src} alt={puneImage('river').alt} loading="lazy" /><p>You don’t have any notifications yet.</p></div>
           )}
         </section>
       )}

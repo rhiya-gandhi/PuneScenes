@@ -217,7 +217,7 @@ export default function LoginPage() {
         </form>
 
         <p className="auth-foot" hidden={Boolean(pendingGoogle)}>
-          New to Pune Scenes?{' '}
+          New to PuneScene?{' '}
           <Link className="text-link" to="/register">
             Create an account
           </Link>

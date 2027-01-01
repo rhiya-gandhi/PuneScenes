@@ -3,6 +3,7 @@ import AppHeader from '../components/AppHeader'
 import { useAuth } from '../controllers/useAuth'
 import { useToast } from '../components/useToast'
 import { unregisterPushNotifications } from '../models/firebaseMessaging'
+import { puneImage } from '../data/puneImages'
 import AdminDashboard from './dashboards/AdminDashboard'
 import HostDashboard from './dashboards/HostDashboard'
 import ViewerDashboard from './dashboards/ViewerDashboard'
@@ -41,16 +42,20 @@ export default function DashboardPage() {
   const isAdmin = user.role === 'admin'
   const isHost = user.role === 'host'
   const isViewer = !isAdmin && !isHost
+  const profilePhoto = user.profile?.photo_url || user.profile?.photo || user.profile?.avatar || user.photo_url || user.avatar
 
   return (
     <main className="dashboard-page">
       <AppHeader onLogout={handleLogout} showCategories={false} showSearch={false} />
       <section className={`dashboard-content${isAdmin ? ' dashboard-content-admin' : ''}${isHost ? ' dashboard-content-host' : ''}${isViewer ? ' dashboard-content-viewer' : ''}`}>
+        {isViewer && <div className="account-hero-banner"><img src={puneImage('river').src} alt={puneImage('river').alt} fetchPriority="high" /><span className="account-avatar">{profilePhoto ? <img src={profilePhoto} alt={`${displayName} profile`} /> : <span aria-hidden="true">{displayName.slice(0, 1).toUpperCase()}</span>}</span></div>}
+        {isHost && <div className="role-photo-banner host-photo-banner"><img src={puneImage('cafes').src} alt={puneImage('cafes').alt} fetchPriority="high" /><div><span>HOST WORKSPACE</span><strong>Welcome, {user.profile?.organization_name || user.first_name || 'Host'}</strong></div></div>}
+        {isAdmin && <div className="role-photo-banner admin-photo-banner"><img src={puneImage('heritage').src} alt={puneImage('heritage').alt} fetchPriority="high" /><div><span>ADMIN WORKSPACE</span><strong>Welcome, {displayName}</strong></div></div>}
         <div className="dashboard-heading">
           <div>
             <span className="eyebrow">Your dashboard</span>
             <h1>Hello, {displayName}</h1>
-            <p>Welcome to Pune Scenes.</p>
+            <p>Welcome to PuneScene.</p>
           </div>
         </div>
         <article className={`dashboard-card${isAdmin ? ' dashboard-card-admin' : ''}${isHost ? ' dashboard-card-host' : ''}${isViewer ? ' dashboard-card-viewer' : ''}`}>

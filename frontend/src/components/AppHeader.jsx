@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../controllers/useAuth'
 import NotificationBell from './NotificationBell'
+import CategoryIcon from './CategoryIcon'
+import ClockBadge from './theme/ClockBadge'
 
 export default function AppHeader({ query = '', onQueryChange, category = '', onCategoryChange, categoryOptions = [], date = '', onDateChange, price = '', onPriceChange, onLogout, showCategories = true, showSearch = true }) {
   const { user } = useAuth()
@@ -10,6 +12,7 @@ export default function AppHeader({ query = '', onQueryChange, category = '', on
   const menuRef = useRef(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [localQuery, setLocalQuery] = useState('')
+  const [scrolled, setScrolled] = useState(() => window.scrollY > 30)
   const search = onQueryChange ? query : localQuery
   const setSearch = onQueryChange || setLocalQuery
 
@@ -21,6 +24,12 @@ export default function AppHeader({ query = '', onQueryChange, category = '', on
     document.addEventListener('pointerdown', closeMenu)
     document.addEventListener('keydown', closeMenu)
     return () => { document.removeEventListener('pointerdown', closeMenu); document.removeEventListener('keydown', closeMenu) }
+  }, [])
+
+  useEffect(() => {
+    function updateScrolled() { setScrolled(window.scrollY > 30) }
+    window.addEventListener('scroll', updateScrolled, { passive: true })
+    return () => window.removeEventListener('scroll', updateScrolled)
   }, [])
 
   function choose(value) {
@@ -48,9 +57,9 @@ export default function AppHeader({ query = '', onQueryChange, category = '', on
 
   const photo = user?.profile?.photo_url || user?.profile?.photo || user?.profile?.avatar || user?.photo_url || user?.avatar
   const active = category || (price === 'free' ? 'Free events' : date ? 'Today' : 'For you')
-  return <header className="app-header">
+  return <header className={`app-header${scrolled ? ' app-header-scrolled' : ''}`}>
     <div className="app-header-main">
-      <Link className="discover-brand" to="/"><span className="brand-mark">P</span><span>Pune<b>Scene</b></span></Link>
+      <Link className="discover-brand" to="/"><ClockBadge className="brand-clock" label="PuneScene home" /><span>Pune<b>Scene</b></span></Link>
       <span className="location-pill"><span aria-hidden="true">⌖</span> Pune</span>
       {showSearch && <form className="nav-search" onSubmit={submit}>
         <button className="search-icon-button" type="submit" aria-label="Search">⌕</button>
@@ -79,9 +88,9 @@ export default function AppHeader({ query = '', onQueryChange, category = '', on
       </div>
     </div>
     <nav className={`header-categories${!showCategories ? ' header-planning-only' : ''}`} aria-label={showCategories ? 'Event categories and planning' : 'Planning'}>
-      {showCategories && ['For you', ...categoryOptions, 'Free events', 'Today', 'This weekend'].map(label => <button type="button" key={label} className={active === label ? 'active' : ''} aria-pressed={active === label} onClick={() => choose(label)}>{label}</button>)}
-      <Link className={location.pathname === '/plan-my-day' ? 'active' : ''} aria-current={location.pathname === '/plan-my-day' ? 'page' : undefined} to="/plan-my-day">Plan My Day</Link>
-      <Link className={location.pathname === '/my-itinerary' ? 'active' : ''} aria-current={location.pathname === '/my-itinerary' ? 'page' : undefined} to="/my-itinerary">My Itinerary</Link>
+      {showCategories && ['For you', ...categoryOptions, 'Free events', 'Today', 'This weekend'].map(label => <button type="button" key={label} className={active === label ? 'active' : ''} aria-pressed={active === label} onClick={() => choose(label)}><CategoryIcon category={label} active={active === label} /><span>{label}</span></button>)}
+      <Link className={location.pathname === '/plan-my-day' ? 'active' : ''} aria-current={location.pathname === '/plan-my-day' ? 'page' : undefined} to="/plan-my-day"><CategoryIcon category="Plan My Day" active={location.pathname === '/plan-my-day'} /><span>Plan My Day</span></Link>
+      <Link className={location.pathname === '/my-itinerary' ? 'active' : ''} aria-current={location.pathname === '/my-itinerary' ? 'page' : undefined} to="/my-itinerary"><CategoryIcon category="My Itinerary" active={location.pathname === '/my-itinerary'} /><span>My Itinerary</span></Link>
     </nav>
   </header>
 }

@@ -11,7 +11,6 @@ from .models import Event
 
 User = get_user_model()
 
-
 class HostEventApiTests(APITestCase):
     """Check host event validation and per-host access boundaries."""
 

@@ -180,7 +180,7 @@ export default function RegisterPage() {
         <h2>Create your account</h2>
 
         <p className="auth-intro">
-          Join Pune Scenes as a local or an event host.
+          Join PuneScene as a local or an event host.
         </p>
 
         {error && <div className="form-error" role="alert">{error}</div>}

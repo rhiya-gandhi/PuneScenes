@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
 import Brand from './Brand'
+import { puneImage } from '../data/puneImages'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/').replace(/accounts\/?$/, '').replace(/\/$/, '')
 
@@ -45,7 +46,7 @@ export default function AuthLayout({ children, mode }) {
   const isRegister = mode === 'register'
   const isLogin = mode === 'login'
   const hasArtworkPanel = isLogin || isRegister
-  const artwork = isLogin ? '/images/pune-login-illustration.jpg' : '/images/pune-register-cityscape.avif'
+  const artwork = isLogin ? puneImage('house').src : puneImage('cafes').src
   const storyRef = useRef(null)
   const [events, setEvents] = useState([])
   const [now, setNow] = useState(() => new Date())
@@ -109,9 +110,10 @@ export default function AuthLayout({ children, mode }) {
 
   return (
     <main className={`auth-page${hasArtworkPanel ? ' auth-page--artwork' : ''}`}>
-      <section ref={storyRef} className="auth-story" aria-label={hasArtworkPanel ? 'PuneScene artwork and upcoming Pune event' : 'Pune Scenes introduction'}>
-        {hasArtworkPanel && <img className="login-artwork" src={artwork} alt="" aria-hidden="true" />}
-        <Brand />
+      <section ref={storyRef} className="auth-story" aria-label={hasArtworkPanel ? 'PuneScene artwork and upcoming Pune event' : 'PuneScene introduction'}>
+        {hasArtworkPanel && <img className="login-artwork" src={artwork} alt={isLogin ? puneImage('house').alt : puneImage('cafes').alt} fetchPriority="high" />}
+        {hasArtworkPanel ? <div className="auth-image-brand"><Brand /></div> : <Brand />}
+        {hasArtworkPanel && <div className="auth-quote-card"><p>Your city, your events.</p></div>}
         {!hasArtworkPanel && <>
           <div className="story-copy">
             <span className="eyebrow">Made for Pune</span>
